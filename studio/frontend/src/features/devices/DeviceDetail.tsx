@@ -22,6 +22,7 @@ import type { ModeSummary } from './useModes';
 import { RoleLine } from './RoleLine';
 import { RunThisIed } from './RunThisIed';
 import { DeleteIed } from './DeleteIed';
+import { ReimportIed } from './ReimportIed';
 
 type Tab = 'overview' | 'signals' | 'compare' | 'flow' | 'files';
 
@@ -57,7 +58,9 @@ export function DeviceDetail({ ied, project, locked, busy = false, perform, prep
         onChange={role => perform(() => api(`/ieds/${ied.id}/settings`, 'PUT', { role }))} options={[
           ...ROLE_ORDER.map(role => ({ value: role, label: ROLE_COPY[role].label,
             title: locked ? DEVICES_COPY.roleLocked : undefined }))]} />
-      <DeleteIed compact iedId={ied.id} iedName={ied.name} disabled={locked} perform={perform} prepare={prepare} />
+      <span className="detail-head-files">{/* Re-import and Delete stay side by side when the row wraps (0243) */}
+        <ReimportIed iedId={ied.id} iedName={ied.name} disabled={locked} perform={perform} prepare={prepare} />
+        <DeleteIed compact iedId={ied.id} iedName={ied.name} disabled={locked} perform={perform} prepare={prepare} /></span>
     </div>}
     {!full && <RoleLine ied={ied} network={project.network} openNetwork={openNetwork} />}
     <TabBar label="Device sections" value={tab} change={setTab} tabs={tabs.map(item => [item.id, item.label])}

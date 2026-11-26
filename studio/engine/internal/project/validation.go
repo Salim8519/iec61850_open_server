@@ -117,6 +117,9 @@ func crossCheck(diagram *pyjson.Object, ieds *Lookup, fresh map[int]bool, onlyFr
 		if err := checkCommandOptions(data, kind); err != nil {
 			return nil, err
 		}
+		if err := checkDoubleButton(data, kind); err != nil {
+			return nil, err
+		}
 		if isFresh {
 			if err := settleInfeed(data, kind); err != nil {
 				return nil, err
@@ -130,6 +133,9 @@ func crossCheck(diagram *pyjson.Object, ieds *Lookup, fresh map[int]bool, onlyFr
 			return nil, err
 		}
 		if err := validateControl(data, kind, ieds); err != nil {
+			return nil, err
+		}
+		if err := validateButtonCommands(data, kind, ieds); err != nil {
 			return nil, err
 		}
 	}

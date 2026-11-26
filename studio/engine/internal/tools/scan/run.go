@@ -9,9 +9,24 @@ import (
 	"studio-engine/internal/tools/pytext"
 )
 
+// target is one address to probe, the card address it goes out from ("" = Windows chooses) and
+// the index of its network in s.groups (-1 for a classic scan).
+type target struct {
+	host, local string
+	group       int
+}
+
+func classicTargets(hosts []string) []target {
+	targets := make([]target, len(hosts))
+	for index, host := range hosts {
+		targets[index] = target{host: host, group: -1}
+	}
+	return targets
+}
+
 // run probes every host (64 at a time, results taken in address order like the
 // ThreadPoolExecutor loop), then asks every open port who it is.
-func (s *Service) run(hosts []string, port int64, portValue any, stop, done chan struct{}) {
+func (s *Service) run(hosts []target, port int64, portValue any, stop, done chan struct{}) {
 	defer close(done)
 	defer s.changed() // done, stopped or failed
 	defer func() {
@@ -21,31 +36,50 @@ func (s *Service) run(hosts []string, port int64, portValue any, stop, done chan
 			s.mu.Unlock()
 		}
 	}()
+	// Parallel workers take the addresses in order (ADR-0152), so the /24 around this PC that an
+	// automatic plan lists first really is probed first; results are still read in address order.
 	results := make([]chan probeResult, len(hosts))
-	slots := make(chan struct{}, Parallel)
-	for index, host := range hosts {
+	for index := range results {
 		results[index] = make(chan probeResult, 1)
-		go func(host string, out chan probeResult) {
-			slots <- struct{}{}
-			defer func() { <-slots }()
-			if stopped(stop) {
-				out <- probeResult{}
-				return
-			}
-			ms, open := s.probe(host, port)
-			out <- probeResult{ms, open}
-		}(host, results[index])
 	}
-	var open []string
+	jobs := make(chan int)
+	for worker := 0; worker < Parallel && worker < len(hosts); worker++ {
+		go func() {
+			for index := range jobs {
+				item := hosts[index]
+				if stopped(stop) {
+					results[index] <- probeResult{}
+					continue
+				}
+				var ms float64
+				var open bool
+				if item.local != "" {
+					ms, open = s.probeFrom(item.local, item.host, port)
+				} else {
+					ms, open = s.probe(item.host, port)
+				}
+				results[index] <- probeResult{ms, open}
+			}
+		}()
+	}
+	go func() {
+		for index := range hosts {
+			jobs <- index
+		}
+		close(jobs)
+	}()
+	var open []target
 	for index, host := range hosts {
 		result := <-results[index]
 		s.mu.Lock()
 		probed, _ := s.state.Get("probed")
 		s.state.Set("probed", probed.(int64)+1)
+		s.countProbe(host.group, result.open)
 		if result.open {
-			s.found = append(s.found, pyjson.NewObject().Set("ip", host).Set("port", portValue).
+			entry := pyjson.NewObject().Set("ip", host.host).Set("port", portValue).
 				Set("tcp_ms", result.ms).Set("identified", nil).Set("vendor", "").Set("model", "").
-				Set("revision", "").Set("devices", []any{}).Set("reason", "Identifying\xe2\x80\xa6"))
+				Set("revision", "").Set("devices", []any{}).Set("reason", "Identifying\xe2\x80\xa6")
+			s.found = append(s.found, s.placed(entry, host))
 		}
 		s.mu.Unlock()
 		s.changed() // probed and found
@@ -64,7 +98,7 @@ type probeResult struct {
 	open bool
 }
 
-func (s *Service) identify(hosts []string, port any, stop chan struct{}) {
+func (s *Service) identify(hosts []target, port any, stop chan struct{}) {
 	s.mu.Lock()
 	s.state.Set("message", "Asking "+strconv.Itoa(len(hosts))+" device(s) who they are")
 	s.mu.Unlock()
@@ -74,11 +108,15 @@ func (s *Service) identify(hosts []string, port any, stop chan struct{}) {
 		panic(err.Error())
 	}
 	defer process.Close()
-	for _, host := range hosts {
+	for _, item := range hosts {
 		if stopped(stop) {
 			break
 		}
+		host := item.host
 		fields := pyjson.NewObject().Set("ip", host).Set("port", port).Set("timeout_ms", int64(3000))
+		if item.local != "" { // the card it was found on (change 0233's identify "local")
+			fields.Set("local", item.local)
+		}
 		reply, err := process.Request("identify", identifyWait, fields)
 		answer, _ := reply.(*pyjson.Object)
 		if err != nil {

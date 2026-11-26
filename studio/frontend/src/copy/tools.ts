@@ -60,23 +60,13 @@ export const EXPLORER_COPY = {
 };
 
 export const FIND_COPY = {
-  intro: 'Pick the network adapter the devices are plugged into. Find IEDs checks each address for port 102 (IEC 61850) and asks every device that answers who it is. It sends nothing else.',
-  adapter: 'Network adapter', range: 'Addresses to check', port: 'Port',
-  rangeHint: 'A network such as 192.168.1.0/24, one address, or a range such as 192.168.1.20-40. At most 256 addresses.',
-  start: 'Find IEDs', stop: 'Stop', again: 'Scan again',
-  willCheck: (count: number, first: string, last: string, port: number) =>
-    count === 1 ? `Will check ${first} on port ${port}.` : `Will check ${count} addresses, ${first} to ${last}, on port ${port}.`,
-  addresses: (count: number) => count === 1 ? '1 address' : `${count} addresses`,
+  port: 'Port',
   emptyTitle: 'Found devices appear here',
-  emptyHint: 'Press Find IEDs. Every device that answers on the port is listed with its address, vendor, model, firmware and logical devices, ready to open in IED Explorer.',
+  emptyHint: 'Find IEDs checks your networks by itself, or press Find IEDs in Specific range. Every device that answers on the port is listed with its address, vendor, model, firmware and logical devices, ready to open in IED Explorer.',
   inProject: 'Already in this project',
   noMatch: 'No device matches the filter. Press Clear to see every result.',
-  open: 'Open in Explorer', none: 'No device answered. Check the cable, the adapter and that the devices are switched on.',
+  open: 'Open in Explorer', none: 'No device answered. Check the cable, the card and that the devices are switched on.',
   addHint: 'To test with one of these devices in a project, import its CID/SCD in Devices and choose "Connect to real device".',
-  thisPc: 'This PC: simulated IEDs (127.50.0.x)',
-  networks: (count: number) => `This interface is on ${count} networks. Check:`,
-  ownAddress: (ip: string) => ` · this PC ${ip}`,
-  loopbackHint: 'Simulated IEDs answer on 127.50.0.x addresses while Run is on, so you can practise here without any cable.',
   noneThisPc: 'No simulated IED answered. Press Run so the simulated IEDs answer on 127.50.0.x, then scan again.',
 };
 

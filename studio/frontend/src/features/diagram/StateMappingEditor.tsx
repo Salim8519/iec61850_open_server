@@ -5,8 +5,10 @@ import '../../components/signal-search-picker.css';
 import { api } from '../../api/client';
 import { Link2 } from 'lucide-react';
 import { shortRef } from '../../equipment/relayDisplay';
+import { halfLabel } from '../../equipment/twoWay';
+import { TWO_WAY_COPY } from '../../copy/twoWayButton';
 
-const switches = new Set(['CB', 'DS', 'ES']);
+const switches = new Set(['CB', 'DS', 'ES', 'DOUBLE_BUTTON']); // double-point kinds (ADR-0151)
 const numeric = ['INT8', 'INT16', 'INT32', 'INT64', 'INT128', 'INT8U', 'INT16U',
   'INT24U', 'INT32U', 'FLOAT32', 'FLOAT64'];
 type Choice = 'none' | 'one' | 'contacts';
@@ -45,8 +47,10 @@ function Pick({ binding, iedName, disabled, open, toggle, undo }: {
 export function StateMappingEditor({ data, ieds, disabled, update }: {
   data: EquipmentData; ieds: Ied[]; disabled: boolean; update: (data: EquipmentData) => void;
 }) {
-  const [choice, setChoice] = useState<Choice>(
-    !data.state_mapping ? 'none' : data.state_mapping.mode === 'contacts_to_dbpos' ? 'contacts' : 'one');
+  const button = data.kind === 'DOUBLE_BUTTON'; // a general two-state control (ADR-0153)
+  // A two-way button starts on two single points, one per half; nothing is saved until both are chosen.
+  const [choice, setChoice] = useState<Choice>(!data.state_mapping ? (button ? 'contacts' : 'none')
+    : data.state_mapping.mode === 'contacts_to_dbpos' ? 'contacts' : 'one');
   const contacts = data.state_mapping?.mode === 'contacts_to_dbpos' ? data.state_mapping : null;
   const [opened, setOpened] = useState<SignalBinding | undefined>(contacts?.open);
   const [closed, setClosed] = useState<SignalBinding | undefined>(contacts?.closed);
@@ -101,7 +105,9 @@ export function StateMappingEditor({ data, ieds, disabled, update }: {
   const iedName = (binding?: SignalBinding) => ieds.find(ied => ied.id === binding?.ied_id)?.name;
   const keeping = !!data.state_mapping && !(choice === 'contacts' ? contacts : one);
   // The note that says why a type is chosen names the slot (ADR-0113).
-  const slotName = (key: Slot) => key === 'open' ? 'Open contact' : key === 'closed' ? 'Closed contact' :
+  const contactName = (key: 'open' | 'closed') => button ? TWO_WAY_COPY.halfPoint(halfLabel(data, key === 'open' ? 'off' : 'on'))
+    : key === 'open' ? 'Open contact' : 'Closed contact';
+  const slotName = (key: Slot) => key === 'open' || key === 'closed' ? contactName(key) :
     isSwitch ? 'Position' : data.kind === 'SOURCE' ? 'Value' : 'Point';
   const slot = (key: Slot, binding: SignalBinding | undefined, kinds: string[] | undefined,
     choose: (binding: SignalBinding, signal: Signal) => void) => <>
@@ -115,16 +121,17 @@ export function StateMappingEditor({ data, ieds, disabled, update }: {
     <label>Connection<select disabled={disabled} value={choice}
       onChange={event => selectChoice(event.target.value as Choice)}>
       <option value="none">Not connected</option>
-      <option value="one">{isSwitch ? 'One position point' : 'One IED point'}</option>
-      {isSwitch && <option value="contacts">Two points: open and closed contacts</option>}
+      <option value="one">{button ? TWO_WAY_COPY.onePoint : isSwitch ? 'One position point' : 'One IED point'}</option>
+      {isSwitch && <option value="contacts">{button ? TWO_WAY_COPY.twoPoints(halfLabel(data, 'off'), halfLabel(data, 'on'))
+        : 'Two points: open and closed contacts'}</option>}
     </select></label>
     {keeping && <p className="small muted" style={{ margin: 0 }}>
       The current connection stays until you choose the new point{choice === 'contacts' ? 's' : ''}.</p>}
     {choice === 'one' && slot('one', one, allowed, saveOne)}
     {isSwitch && choice === 'contacts' && <>
-      <h4 className="mapping-subhead">Open contact</h4>
+      <h4 className="mapping-subhead">{contactName('open')}</h4>
       {slot('open', opened, ['BOOLEAN'], binding => { setChanging('open'); saveContact('open', binding); })}
-      <h4 className="mapping-subhead">Closed contact</h4>
+      <h4 className="mapping-subhead">{contactName('closed')}</h4>
       {slot('closed', closed, ['BOOLEAN'], binding => { setChanging('closed'); saveContact('closed', binding); })}
     </>}
   </div>;

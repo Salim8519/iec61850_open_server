@@ -6,8 +6,8 @@ want as everything as possible to stay the same".
 
 ## Behaviour contract
 
-- Devices › Files › Re-import CID… takes a newer file of the same IED (same IED name; an SCD that
-  holds it is fine). Another IED's file is refused in words and names the IEDs the file has.
+- Devices › (an IED) › Re-import CID, at the top beside Delete (change 0243), takes a newer file of
+  the same IED (same IED name; an SCD that holds it is fine). Another IED's file is refused in words and names the IEDs the file has.
 - The IED keeps its id, its settings (role, simulation and monitoring addresses, Allow commands,
   network card, GOOSE publishing, test mode, SCD deadbands) and its place in the project.
 - Every link to the IED (diagram positions, commands, relay statuses, measurements, point panels,

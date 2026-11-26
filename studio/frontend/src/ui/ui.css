@@ -99,3 +99,7 @@ tr.picked > td { background: var(--accent-soft); }
 .save-status.failed { color: var(--error); font-weight: 600; }
 .save-status.waiting { color: var(--warning); font-weight: 600; }
 .save-problem { margin: 4px 0 0; color: var(--error); font-weight: 600; line-height: 1.4; }
+/* PanelPopover: a toolbar button that opens a panel with its own content (change 0244). */
+.panel-pop-button { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.popover.panel-pop { position: fixed; z-index: 70; width: max-content;
+  overflow: auto; padding: 10px 12px; }

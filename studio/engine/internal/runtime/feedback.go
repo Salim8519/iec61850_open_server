@@ -41,9 +41,11 @@ func (f *feedback) reset(diagram *pyjson.Object) {
 	grouped := map[bindingKey][]*pyjson.Object{}
 	for _, item := range pyval.List(diagram, "nodes") {
 		node := item.(*pyjson.Object)
-		if binding := pyval.Map(pyval.Map(node, "data"), "control_binding"); binding != nil && binding.Len() > 0 {
-			key := bindingKey{pyval.Str(binding, "ied_id"), pyval.Str(binding, "ref")}
-			grouped[key] = append(grouped[key], node)
+		for _, field := range []string{"control_binding", "off_control", "on_control"} { // ADR-0153
+			if binding := pyval.Map(pyval.Map(node, "data"), field); binding != nil && binding.Len() > 0 {
+				key := bindingKey{pyval.Str(binding, "ied_id"), pyval.Str(binding, "ref")}
+				grouped[key] = append(grouped[key], node)
+			}
 		}
 	}
 	f.mu.Lock()
@@ -128,6 +130,12 @@ func (f *feedback) applyNode(node *pyjson.Object, iedID string, event *pyjson.Ob
 			pyval.Get(event, "ref"), "origin", "native_control", "message", errorText(err)))
 	}
 	action, wire, err := plant.SemanticCommand(data, "", pyval.Get(event, "ctl_value"))
+	if half, on, handled := pairAction(data, iedID, pyval.Str(event, "ref"), pyval.Get(event, "ctl_value")); handled {
+		if !on { // a false single command leaves the two-way button where it is
+			return
+		}
+		action, wire, err = half, true, nil
+	}
 	if err != nil {
 		failed(err)
 		return

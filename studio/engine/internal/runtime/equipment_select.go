@@ -6,6 +6,7 @@ import (
 
 	"studio-engine/internal/apperr"
 	"studio-engine/internal/pyjson"
+	"studio-engine/internal/runtime/plant"
 	"studio-engine/internal/runtime/pyval"
 )
 
@@ -79,8 +80,8 @@ func (c *Coordinator) switchPlan(nodeID, action string) (commandPlan, error) {
 		return commandPlan{}, err
 	}
 	data := pyval.Map(node, "data")
-	if kind := pyval.Str(data, "kind"); kind != "CB" && kind != "DS" && kind != "ES" {
-		return commandPlan{}, apperr.ValueError("Only a breaker, disconnector or earth switch is selected before it operates")
+	if !plant.DoublePoint[pyval.Str(data, "kind")] { // CB, DS, ES or a two-way button (ADR-0151)
+		return commandPlan{}, apperr.ValueError("Only a breaker, disconnector, earth switch or two-way button is selected before it operates")
 	}
 	return c.planCommand(data, nil, action)
 }

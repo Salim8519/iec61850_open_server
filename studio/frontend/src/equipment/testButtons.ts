@@ -1,5 +1,6 @@
 import type { EquipmentData, Ied, SignalBinding } from '../api/types';
 import { relayBindings, stateBindings } from './stateBindings.ts';
+import { offLabel, onLabel } from './twoWay.ts';
 
 /** Which test buttons an equipment shows (ADR-0067). Display only: the backend checks every
  * request again and writes the point through the sample writer; the browser decides nothing. */
@@ -16,6 +17,11 @@ export function testButtons(data: EquipmentData): TestButton[] {
   if (!mapping) return [];
   switch (data.kind) {
     case 'CB': case 'DS': case 'ES': return mapping.mode === 'single_to_dbpos' ? SWITCH.slice(0, 2) : SWITCH;
+    case 'DOUBLE_BUTTON': { // ADR-0151: the same four states in the button's own words
+      const words: TestButton[] = [{ action: 'off', label: offLabel(data) }, { action: 'on', label: onLabel(data), tone: 'primary' },
+        SWITCH[2], SWITCH[3]];
+      return mapping.mode === 'single_to_dbpos' ? words.slice(0, 2) : words;
+    }
     case 'TRIP_RELAY': return [{ action: 'trip', label: 'Trip', tone: 'danger' }, { action: 'reset', label: 'Reset' }];
     case 'CT': case 'VT': return [{ action: 'set', label: 'Set value', tone: 'primary' }, { action: 'bad_quality', label: 'Bad quality', tone: 'danger' }];
     case 'SOURCE': case 'INFEED': return [{ action: 'live', label: 'Live', tone: 'primary' }, { action: 'dead', label: 'Dead' }];

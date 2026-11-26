@@ -50,7 +50,7 @@ func (e *Engine) wireTools() []api.Route {
 	// The Go-only SNMP devices tool (ADR-0092): studio_snmp runs only while SNMP is in use.
 	e.SNMP = snmpservice.New(e.Projects, o.native("studio_snmp.exe"), o.DataDir, nil, o.Logf)
 	routes := toolsapi.New(toolsapi.Deps{Explorer: e.Explorer, Scanner: e.Scanner, Memory: store,
-		Gateway: e.Gateway, Master: e.Master, Projects: e.Projects, Runtime: e.Runtime}).Routes()
+		Gateway: e.Gateway, Master: e.Master, Projects: e.Projects, Runtime: e.Runtime, Cards: e.scanCards}).Routes()
 	return append(routes, snmpapi.New(e.SNMP).Routes()...)
 }
 
@@ -63,4 +63,26 @@ func typedControlsOf(ied *pyjson.Object) []any {
 		return nil
 	}
 	return list
+}
+
+// scanCards lists the network cards for Find IEDs and IED Explorer (ADR-0152) from the Network
+// service's 10 s adapter cache (wirePlatform sets it after the tools; before that, a fresh list).
+func (e *Engine) scanCards(refresh bool) ([]scan.Card, error) {
+	var adapters []netcfg.Adapter
+	var err error
+	if e.Network != nil {
+		adapters, err = e.Network.Adapters(refresh)
+	} else {
+		raw, rawErr := netcfg.RawAdapters()
+		adapters, err = netcfg.Normalize(raw), rawErr
+	}
+	cards := make([]scan.Card, 0, len(adapters))
+	for _, adapter := range adapters {
+		card := scan.Card{GUID: adapter.GUID, Name: adapter.Name, Kind: adapter.Kind, Status: adapter.Status}
+		for _, address := range adapter.Addresses {
+			card.Addresses = append(card.Addresses, scan.CardAddress{IP: address.IP, Prefix: int(address.Prefix)})
+		}
+		cards = append(cards, card)
+	}
+	return cards, err
 }

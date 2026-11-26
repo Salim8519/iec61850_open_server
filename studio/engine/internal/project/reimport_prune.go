@@ -124,6 +124,7 @@ func (p *pruner) node(data *pyjson.Object, where string) {
 	if binding := object(pyval.Lookup(data, "control_binding", nil)); !p.keep(binding, where+" command", true, false) {
 		data.Set("control_binding", nil)
 	}
+	p.pruneButtonCommands(data, where)
 	filter := func(key, part string, pick func(entry *pyjson.Object) (*pyjson.Object, bool, bool)) {
 		value, present := data.Get(key)
 		if !present || value == nil {

@@ -14,7 +14,7 @@ export function ControlMapping({ data, ieds, disabled, update }: {
   const ied = ieds.find(item => item.id === iedId);
   const controls = ied?.controls.filter(control => control.cdc === expected) || [];
   const selected = controls.find(control => control.ref === data.control_binding?.ref);
-  const noun = expected === 'DPC' ? 'breaker/switch control' : 'command';
+  const noun = expected === 'SPC' ? 'command' : data.kind === 'DOUBLE_BUTTON' ? 'double command' : 'breaker/switch control';
   return <div className="stack">
     <label>IED<select disabled={disabled} value={iedId} onChange={event => {
       setIed(event.target.value); update({ ...data, control_binding: null });

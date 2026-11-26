@@ -53,6 +53,8 @@ func (c *Coordinator) OperateWith(nodeID string, value any, action string, optio
 		return c.toggle(node, action)
 	case pyval.Str(data, "kind") == "PUSH_BUTTON" && pyval.Get(data, "push_mode") == "self_resetting":
 		return c.momentary(node, action)
+	case isUnboundDoubleButton(data): // On/Off straight onto the simulated point (ADR-0151)
+		return c.latchDouble(node, action)
 	}
 	plan, err := c.planCommand(data, value, action)
 	if err != nil {
@@ -81,7 +83,15 @@ func (c *Coordinator) planCommand(data *pyjson.Object, value any, action string)
 		return commandPlan{}, err
 	}
 	binding := pyval.Map(data, "control_binding")
+	half, pair := buttonCommand(data, semantic) // a two-way button's Off or On SPC (ADR-0153)
+	if pair {
+		binding, wire = half, true
+	}
 	if binding == nil || binding.Len() == 0 {
+		if pair {
+			return commandPlan{}, apperr.ValueError("No command is linked to the " + halfLabel(data, semantic) +
+				" half of this two-way button. Choose one in its Command section.")
+		}
 		return commandPlan{}, apperr.ValueError("Equipment has no command mapping")
 	}
 	ied := findIed(c.opt.Project.Current(), pyval.Str(binding, "ied_id"))
@@ -93,6 +103,9 @@ func (c *Coordinator) planCommand(data *pyjson.Object, value any, action string)
 	}
 	control := controlOf(ied, pyval.Str(binding, "ref"))
 	expected, cdcErr := plant.ExpectedCDC(pyval.Str(data, "kind"))
+	if pair {
+		expected, cdcErr = "SPC", nil
+	}
 	if control == nil || cdcErr != nil || pyval.Get(control, "cdc") != expected {
 		if control != nil && cdcErr != nil {
 			return commandPlan{}, cdcErr
@@ -148,7 +161,7 @@ func (c *Coordinator) command(nodeID string, plan commandPlan, options CommandOp
 		"target_count", int64(len(applied)), "changed_count", changed, "action", semantic, "wire_value", wire,
 		"origin", "studio_api"))
 	position := "open"
-	if plant.Switches[pyval.Str(data, "kind")] && semantic == "close" {
+	if plant.IsOnPosition(pyval.Str(data, "kind"), semantic) {
 		position = "closed"
 	}
 	changes := pyval.Obj("initial_position", position)

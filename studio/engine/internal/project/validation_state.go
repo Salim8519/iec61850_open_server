@@ -39,7 +39,7 @@ func validateState(data *pyjson.Object, kind string, ieds *Lookup) error {
 		return apperr.New("A relay uses named status entries instead of a single state mapping")
 	case kind == MeasurementKind:
 		return apperr.New("A measurement list uses its own measurement rows instead of a single state mapping")
-	case isSwitch(kind):
+	case isDoublePoint(kind):
 		switch mode {
 		case "direct":
 			_, err = validateSignalBinding(source, ieds, "Dbpos")
@@ -94,7 +94,7 @@ func validateControl(data *pyjson.Object, kind string, ieds *Lookup) error {
 	if name, found := drawingOnly[kind]; found {
 		return apperr.New(name + " is a drawing point and does not accept a control binding")
 	}
-	if !isSwitch(kind) && kind != "TRIP_RELAY" && kind != "PUSH_BUTTON" {
+	if !isDoublePoint(kind) && kind != "TRIP_RELAY" && kind != "PUSH_BUTTON" {
 		return apperr.New("This equipment type does not accept a control binding")
 	}
 	if kind == "PUSH_BUTTON" && pyval.Lookup(data, "push_mode", nil) != "spc_momentary" {
@@ -108,11 +108,11 @@ func validateControl(data *pyjson.Object, kind string, ieds *Lookup) error {
 		return apperr.New("Equipment references an unknown control")
 	}
 	expected := "SPC"
-	if isSwitch(kind) {
+	if isDoublePoint(kind) {
 		expected = "DPC"
 	}
 	if pyval.Lookup(control, "cdc", nil) != expected {
-		return apperr.New(kind + " equipment requires a " + expected + " control")
+		return controlKindError(kind, expected)
 	}
 	return nil
 }

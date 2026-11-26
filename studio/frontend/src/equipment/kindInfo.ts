@@ -1,5 +1,6 @@
 import type { EquipmentData, EquipmentKind } from '../api/types';
 import { commandReady } from './tapChanger.ts';
+import { hasButtonCommand } from './twoWay.ts';
 
 /** Library category; describes the equipment family, never energized or protection state. */
 export type Category = 'switchgear' | 'instrument' | 'source' | 'protection' | 'control' | 'drawing';
@@ -16,6 +17,7 @@ const INFO: Record<EquipmentKind, KindInfo> = {
   RELAY: { name: 'Protection relay', code: 'Status panel', category: 'protection', state: 'Signals' },
   TRIP_RELAY: { name: 'Trip relay', code: 'SPC', category: 'protection', state: 'Trip state' },
   PUSH_BUTTON: { name: 'Push button', code: 'Boolean / SPC', category: 'control', state: 'Button state' },
+  DOUBLE_BUTTON: { name: 'Two-way button', code: 'Two-state control', category: 'control', state: 'Button state' },
   JUNCTION: { name: 'Junction', code: 'Drawing point', category: 'drawing', state: '' },
   INFEED: { name: 'Infeed', code: 'Where power enters', category: 'source', state: '' },
   MEASUREMENT_LIST: { name: 'Measurement list', code: 'Values panel', category: 'instrument', state: 'Measurements' },
@@ -31,7 +33,7 @@ export function kindInfo(kind: EquipmentKind): KindInfo {
 /** Name of the n-th new item of a kind, e.g. "CB-2" or "Measurements-1". */
 export function defaultLabel(kind: EquipmentKind, count: number): string {
   return `${kind === 'MEASUREMENT_LIST' ? 'Measurements' : kind === 'POINT_PANEL' ? 'Points' :
-    kind === 'TAP_TRANSFORMER' ? 'T' : kind}-${count}`;
+    kind === 'TAP_TRANSFORMER' ? 'T' : kind === 'DOUBLE_BUTTON' ? 'Button' : kind}-${count}`;
 }
 
 /** `optional`: a command link only adds SCADA-like operation; test buttons work without it (change 0097). */
@@ -43,6 +45,8 @@ export function setupItems(data: EquipmentData): SetupItem[] {
   const command = { label: 'Command', done: !!data.control_binding };
   switch (data.kind) {
     case 'CB': case 'DS': case 'ES': case 'TRIP_RELAY': return [state, { ...command, optional: true }];
+    case 'DOUBLE_BUTTON': return hasButtonCommand(data) ? [{ ...state, optional: true }, { ...command, done: true }]
+      : [state, { ...command, optional: true }];
     case 'CT': case 'VT': case 'SOURCE': return [state];
     case 'PUSH_BUTTON': return data.push_mode === 'spc_momentary' ? [command] : [state];
     case 'RELAY': return [{ label: 'At least one signal', done: !!data.relay_statuses?.length }];

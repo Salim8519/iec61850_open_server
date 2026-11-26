@@ -11,7 +11,11 @@ import (
 
 // Connect is ExplorerService.connect: one connect at a time; each starts from a worker
 // with no association, then the key points are watched by themselves.
-func (s *Service) Connect(host, port any) (*pyjson.Object, error) {
+func (s *Service) Connect(host, port any) (*pyjson.Object, error) { return s.ConnectThrough(host, port, "") }
+
+// ConnectThrough is Connect going out from local, one of this PC's card addresses ("" = Windows
+// chooses, ADR-0152); reads and commands of this association then use the same card.
+func (s *Service) ConnectThrough(host, port any, local string) (*pyjson.Object, error) {
 	address, checkedPort, err := CheckEndpoint(host, port)
 	if err != nil {
 		return nil, err
@@ -20,35 +24,43 @@ func (s *Service) Connect(host, port any) (*pyjson.Object, error) {
 	s.connectMu.Lock()
 	defer s.connectMu.Unlock()
 	s.mu.Lock()
-	same := s.state == "connected" && s.port != nil && s.host == address && pytext.Equal(s.port, checkedPort)
+	same := s.state == "connected" && s.port != nil && s.host == address && pytext.Equal(s.port, checkedPort) &&
+		s.local == local
 	s.mu.Unlock()
 	if same && s.alive() {
 		return s.Status(), nil
 	}
-	return s.connect(address, checkedPort)
+	return s.connect(address, checkedPort, local)
 }
 
-func (s *Service) connect(host string, port any) (*pyjson.Object, error) {
+func (s *Service) connect(host string, port any, local string) (*pyjson.Object, error) {
 	s.Disconnect()
 	if _, err := os.Stat(s.executable); err != nil {
 		return nil, apperr.RuntimeError("The live client (studio_live.exe) is not built yet; rebuild the native programs")
 	}
 	endpoint := host + ":" + pytext.Str(port)
 	s.mu.Lock()
-	s.state, s.message, s.host, s.port = "connecting", "Connecting to "+endpoint, host, port
+	s.state, s.message, s.host, s.port, s.local = "connecting", "Connecting to "+endpoint, host, port, local
 	s.mu.Unlock()
 	s.changed()
 	process, err := s.worker()
 	if err == nil {
 		fields := pyjson.NewObject().Set("ip", host).Set("port", port).Set("timeout_ms", int64(5000))
+		if local != "" { // the chosen network card (change 0233's connect "local")
+			fields.Set("local", local)
+		}
 		_, err = process.Request("connect", 15*time.Second, fields)
 	}
 	if err != nil {
 		s.mu.Lock()
 		s.state, s.message = "failed", err.Error()
 		s.mu.Unlock()
-		return nil, apperr.RuntimeError("Could not open an IEC 61850 association to " + endpoint +
-			". Check the address, the cable and that the device allows another client.")
+		advice := ". Check the address, the cable and that the device allows another client."
+		if local != "" { // ADR-0152: the chosen card may not reach this address
+			advice = " from the chosen card (" + local + "). That card may not reach this address: " +
+				"choose another card or let Windows choose."
+		}
+		return nil, apperr.RuntimeError("Could not open an IEC 61850 association to " + endpoint + advice)
 	}
 	s.mu.Lock()
 	s.state, s.message = "connected", "Connected to "+endpoint

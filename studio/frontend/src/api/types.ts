@@ -1,7 +1,7 @@
 import type { Node, Edge } from '@xyflow/react';
 
 export type EquipmentKind = 'CB' | 'DS' | 'ES' | 'CT' | 'VT' | 'SOURCE' | 'RELAY' | 'TRIP_RELAY' | 'PUSH_BUTTON' | 'JUNCTION' | 'INFEED'
-  | 'MEASUREMENT_LIST' | 'POINT_PANEL' | 'TAP_TRANSFORMER' | 'IED';
+  | 'MEASUREMENT_LIST' | 'POINT_PANEL' | 'TAP_TRANSFORMER' | 'IED' | 'DOUBLE_BUTTON';
 export type InfeedType = 'line' | 'transformer' | 'grid';
 export type SignalBinding = { ied_id: string; report_ref: string | null; ref: string };
 export type StateMapping =
@@ -48,6 +48,11 @@ export type EquipmentData = {
   push_mode?: 'spc_momentary' | 'latching_status' | 'self_resetting'; push_value?: boolean;
   push_rest_value?: boolean; push_reset_ms?: number;
   initial_position?: 'open' | 'closed';
+  /** Two-way button only (ADR-0151): the words of its Off (Dbpos 1) and On (Dbpos 2) halves; absent = Off/On. */
+  off_label?: string; on_label?: string;
+  /** Two-way button only (ADR-0153): one single command (SPC) per half, sent with true; never
+   *  together with control_binding (the one double command). */
+  off_control?: ControlBinding | null; on_control?: ControlBinding | null;
   /** CB, DS and ES only, after options were sent once (ADR-0108). */
   command_options?: CommandOptions;
   active_color?: string | null; inactive_color?: string | null;

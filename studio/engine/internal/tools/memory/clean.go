@@ -95,11 +95,13 @@ func Clean(raw any) *pyjson.Object {
 	if !pytext.IsIntOrBool(findPort) {
 		findPort = int64(102)
 	}
-	return pyjson.NewObject().
-		Set("explorer", pyjson.NewObject().Set("host", textOr(get(explorer, "host"), 64)).Set("port", port).
-			Set("interval_ms", interval).Set("watch_by_host", hosts)).
-		Set("find", pyjson.NewObject().Set("range", textOr(get(find, "range"), 64)).Set("port", findPort).
-			Set("choice", textOr(get(find, "choice"), 200)))
+	cleanExplorer := pyjson.NewObject().Set("host", textOr(get(explorer, "host"), 64)).Set("port", port).
+		Set("interval_ms", interval).Set("watch_by_host", hosts)
+	cleanFind := pyjson.NewObject().Set("range", textOr(get(find, "range"), 64)).Set("port", findPort).
+		Set("choice", textOr(get(find, "choice"), 200))
+	goOnlyExplorer(explorer, cleanExplorer)
+	goOnlyFind(find, cleanFind)
+	return pyjson.NewObject().Set("explorer", cleanExplorer).Set("find", cleanFind)
 }
 
 // between compares an int or bool with Python's chained comparison.

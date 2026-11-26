@@ -50,12 +50,13 @@ changed, dropped or invented by accident.
 | [Point picker](point-picker.md) | One IEC 61850 kind table for Go and the browser; picker type chips, objects, suggestions |
 | [Run one IED, test buttons](run-single-ied.md) | Run/connect a single IED from Devices; equipment test buttons on simulated IEDs |
 | [IED Explorer](ied-explorer.md) | Browse any IED, autonomous watch list, commands after confirmation |
-| [Find IEDs](find-ieds.md) | Scan a previewed range for IEC 61850 devices and identify them |
+| [Find IEDs](find-ieds.md) | Automatic or Specific range scan, from the right card, for IEC 61850 devices |
 | [Gateway simulator](gateway.md) | IEC 104, Modbus TCP and DNP3 gateway with smart point list and autonomous start |
 | [Licensing](licensing.md) | Trial and 1-PC lifetime license, offline activation, protected release |
 | [License helper](license-helper.md) | Retired (ADR-0097): the owner's offline license EXE no longer exists |
 | [Saving the project](project-save.md) | Auto save on by default; off keeps changes until Save project or Ctrl+S, remembered |
 | [Re-import CID](reimport-cid.md) | A newer file of an IED replaces its model; id, settings and the links it still has stay |
+| [Two-way button](two-way-button.md) | Off/On control like a breaker in its own words: a DPC or its simulated point; never carries power |
 | [Owner page](owner-page.md) | Private phone-friendly owner page: sales, keys, issues, disk, news; two-step sign-in behind a Cloudflare gateway |
 
 ## Proposed specifications

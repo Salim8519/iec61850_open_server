@@ -108,7 +108,7 @@ func (c *Coordinator) applyInitialStates(project *pyjson.Object, only map[string
 	planned := map[string][]item{}
 	for _, node := range diagramNodes(project) {
 		data := pyval.Map(node, "data")
-		if !plant.Switches[pyval.Str(data, "kind")] {
+		if !plant.DoublePoint[pyval.Str(data, "kind")] { // CB/DS/ES and two-way buttons (ADR-0151)
 			continue
 		}
 		action := "open"

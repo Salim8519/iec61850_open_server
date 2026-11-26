@@ -39,7 +39,9 @@ export function EquipmentSymbol({ kind, closed = false, size = 54, position, ani
         stroke={paint?.outline || 'currentColor'} />
       <path d="M24 30H36" stroke={paint?.ink || 'currentColor'}
         strokeDasharray={operated === undefined ? '2 2' : undefined} /></>}
-    {kind === 'JUNCTION' && <circle cx="30" cy="30" r="9" fill="currentColor" stroke="none" />}
+    {kind === 'DOUBLE_BUTTON' && <><rect x="7" y="18" width="46" height="24" rx="4" /><path d="M30 18V42" />
+      <path d="M13 30H24" /><path d="M36 30L40 34L47 26" /></>}
+    {kind === 'JUNCTION' &&<circle cx="30" cy="30" r="9" fill="currentColor" stroke="none" />}
     {kind === 'INFEED' && <InfeedGlyph type={infeed} />}
     {kind === 'TAP_TRANSFORMER' && <><path d="M30 0V9M30 51V60" /><circle cx="30" cy="22" r="13" />
       <circle cx="30" cy="38" r="13" /><path d="M12 50L47 11M47 11L39 12M47 11L46 19" /></>}

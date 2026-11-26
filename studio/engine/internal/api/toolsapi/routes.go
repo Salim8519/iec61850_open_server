@@ -37,6 +37,9 @@ type Deps struct {
 	Master   *service.Master
 	Projects Projects
 	Runtime  Runtime
+	// Cards lists this PC's network cards for Find IEDs and IED Explorer (ADR-0152); refresh skips
+	// the 10 s adapter cache. Nil lists none.
+	Cards func(refresh bool) ([]scan.Card, error)
 }
 
 // Area serves the routes of api/tools.py, api/gateway.py, api/gateway_master.py,
@@ -55,6 +58,7 @@ func (a *Area) Routes() []api.Route {
 	var routes []api.Route
 	routes = append(routes, a.explorerRoutes()...)
 	routes = append(routes, a.toolRoutes()...)
+	routes = append(routes, a.findRoutes()...)
 	routes = append(routes, a.gatewayRoutes()...)
 	routes = append(routes, a.pointRoutes()...)
 	routes = append(routes, a.ownRoutes()...)

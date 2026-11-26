@@ -36,12 +36,15 @@ func (s *Service) Command(action, reference, kind string, value, options any, co
 		settings.OrCat = typedcmd.DefaultOrCat
 	}
 	s.mu.Lock()
-	state, host, port := s.state, s.host, s.port
+	state, host, port, local := s.state, s.host, s.port, s.local
 	s.mu.Unlock()
 	if state != "connected" || port == nil {
 		return nil, apperr.ValueError("Connect to a device first")
 	}
 	fields := settings.Fields(pyjson.NewObject().Set("ip", host).Set("port", port).Set("ref", reference))
+	if local != "" { // the association's card (ADR-0152); needs studio_control's typed_local
+		fields.Set("local", local)
+	}
 	if action == "operate" || value != nil {
 		// Explorer has no SCL: the value is checked for its kind; the device checks its limits.
 		check := kind

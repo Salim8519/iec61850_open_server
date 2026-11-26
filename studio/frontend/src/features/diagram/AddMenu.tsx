@@ -11,7 +11,7 @@ import { GOOSE_IEDS_COPY } from '../../copy/iedComponent';
 const GROUPS: { title: string; kinds: EquipmentKind[] }[] = [
   { title: 'Switching', kinds: ['CB', 'DS', 'ES'] },
   { title: 'Measuring', kinds: ['CT', 'VT', 'SOURCE', 'MEASUREMENT_LIST'] },
-  { title: 'Protection & control', kinds: ['RELAY', 'TRIP_RELAY', 'PUSH_BUTTON', 'POINT_PANEL'] },
+  { title: 'Protection & control', kinds: ['RELAY', 'TRIP_RELAY', 'PUSH_BUTTON', 'DOUBLE_BUTTON', 'POINT_PANEL'] },
   { title: 'Power in and drawing', kinds: ['INFEED', 'TAP_TRANSFORMER', 'JUNCTION'] },
   { title: 'IEDs and GOOSE', kinds: ['IED'] },
 ];

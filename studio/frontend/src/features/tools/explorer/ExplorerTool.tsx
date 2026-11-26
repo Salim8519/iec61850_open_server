@@ -1,6 +1,9 @@
 import { Loader2, Plug, Telescope, Unplug } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { EXPLORER_STATUS, explorerApi, type Attribute, type ExplorerStatus } from '../../../api/tools';
+import { EXPLORER_STATUS, explorerApi, memoryApi, type Attribute, type ExplorerStatus } from '../../../api/tools';
+import { findApi, type ScanCard } from '../../../api/find';
+import { FIND_MODE_COPY } from '../../../copy/find';
+import { CardOptions } from '../find/CardOptions';
 import { liveFeed } from '../../../api/polls';
 import { EXPLORER_COPY } from '../../../copy/tools';
 import { HelpTip } from '../../../ui/HelpTip';
@@ -30,10 +33,17 @@ type View = 'node' | 'watch';
 /** IED Explorer: connect by address, browse one level at a time, and watch chosen values. A toolbar row,
  *  then the model tree on the left and one full-height panel on the right whose tabs switch between
  *  the chosen node and the watch list, so small screens get the whole height for either. */
-export function ExplorerTool({ target }: { target?: { host: string; port: number } }) {
+export function ExplorerTool({ target }: { target?: { host: string; port: number; card?: string } }) {
   const [status, setStatus] = useState<ExplorerStatus | null>(null);
   const [host, setHost] = useState(target?.host ?? '');
   const [port, setPort] = useState(String(target?.port ?? 102));
+  // The network card to go out from (ADR-0152): carried from Find IEDs, else the remembered one.
+  const [card, setCard] = useState(target?.card ?? '');
+  const [cards, setCards] = useState<ScanCard[]>([]);
+  useEffect(() => {
+    findApi.networks().then(value => setCards(value.cards)).catch(() => {});
+    if (target?.card === undefined) memoryApi.get().then(memory => setCard(memory.explorer.card ?? '')).catch(() => {});
+  }, [target]);
   const [node, setNode] = useState('');
   const [view, setView] = useState<View>('node');
   const [full, setFull] = useFullView('explorer');
@@ -43,9 +53,9 @@ export function ExplorerTool({ target }: { target?: { host: string; port: number
     setBusy(true); setError('');
     task().then(setStatus).catch(reason => setError(reason.message)).finally(() => setBusy(false));
   }, []);
-  const connect = useCallback((address: string, number: number) => {
+  const connect = useCallback((address: string, number: number, through: string) => {
     setNode('');
-    run(() => explorerApi.connect(address.trim(), number));
+    run(() => explorerApi.connect(address.trim(), number, through));
   }, [run]);
   // Open each "Explore" target once: React StrictMode runs effects twice in development, and two
   // overlapping connects to the same device used to leave the live worker answering "Already connected".
@@ -56,7 +66,7 @@ export function ExplorerTool({ target }: { target?: { host: string; port: number
     explorerApi.status().then(value => {
       setStatus(value);
       if (target && fresh && !(value.state === 'connected' && value.host === target.host && value.port === target.port))
-        connect(target.host, target.port);
+        connect(target.host, target.port, target.card ?? '');
       else if (value.host && !target) { setHost(value.host); setPort(String(value.port)); }
     }).catch(reason => setError(reason.message));
   }, [target, connect]);
@@ -73,13 +83,16 @@ export function ExplorerTool({ target }: { target?: { host: string; port: number
       .map(({ ref, fc, type }) => ({ ref, fc, type }))]));  // never SBO: reading it selects (0177)
   const pending = busy && status?.state !== 'connected';
   return <>
-    <form className="card explorer-bar" onSubmit={event => { event.preventDefault(); connect(host, Number(port)); }}>
+    <form className="card explorer-bar" onSubmit={event => { event.preventDefault(); connect(host, Number(port), card); }}>
       <label className="explorer-host">{EXPLORER_COPY.address}
         <input value={host} onChange={event => setHost(event.target.value)} placeholder="192.168.1.10"
           inputMode="decimal" autoComplete="off" spellCheck={false} disabled={connected} /></label>
       <label className="explorer-port"><InfoTip term="mms" label={EXPLORER_COPY.port} />
         <input value={port} onChange={event => setPort(event.target.value.replace(/\D/g, ''))} inputMode="numeric"
           disabled={connected} /></label>
+      <label className="explorer-card">{FIND_MODE_COPY.cardLabel}
+        <select value={card} onChange={event => setCard(event.target.value)} disabled={connected}>
+          <CardOptions cards={cards} /></select></label>
       {connected
         ? <button type="button" className="danger" onClick={() => { setNode(''); run(explorerApi.disconnect); }} disabled={busy}>
           <Unplug size={16} />{EXPLORER_COPY.disconnect}</button>

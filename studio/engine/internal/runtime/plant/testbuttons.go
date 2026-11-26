@@ -32,6 +32,11 @@ func ButtonActions(data *pyjson.Object) []string {
 		return nil
 	}
 	switch {
+	case kind == DoubleButtonKind:
+		if pyval.Str(mapping, "mode") == "single_to_dbpos" {
+			return []string{"off", "on"}
+		}
+		return []string{"off", "on", "moving", "bad"}
 	case Switches[kind]:
 		if pyval.Str(mapping, "mode") == "single_to_dbpos" {
 			return []string{"open", "closed"}
@@ -67,7 +72,10 @@ func ButtonWrites(data *pyjson.Object, action any, value any, row any, kindOf fu
 		}
 		return nil, apperr.ValueError("Choose a relay panel row")
 	}
-	if Switches[kind] {
+	if DoublePoint[kind] {
+		if kind == DoubleButtonKind {
+			name = buttonTests[name]
+		}
 		switch pyval.Str(mapping, "mode") {
 		case "direct":
 			return []TestWrite{{BindingOf(pyval.Map(mapping, "source")), dbposOf[name], nil}}, nil

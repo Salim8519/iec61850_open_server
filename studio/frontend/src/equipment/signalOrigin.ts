@@ -33,7 +33,9 @@ function entries(node: EquipmentNode): [string, Entry][] {
   } else if (mapping) {
     result.push(at(mapping.source.ied_id, mapping.source.ref, mapping.mode === 'direct' ? 'direct' : 'single'));
   }
-  if (data.control_binding) result.push(at(data.control_binding.ied_id, data.control_binding.ref, 'control'));
+  for (const control of [data.control_binding, data.off_control, data.on_control]) { // ADR-0153: one per half
+    if (control) result.push(at(control.ied_id, control.ref, 'control'));
+  }
   for (const item of data.relay_statuses || []) result.push(at(item.source.ied_id, item.source.ref, 'relay', item.label));
   for (const item of data.measurements || []) result.push(at(item.source.ied_id, item.source.ref, 'measurement', item.label));
   return result;
@@ -49,7 +51,7 @@ export function originCandidates(nodes: EquipmentNode[]): (iedId: string, ref: s
 }
 
 const SHORT: Partial<Record<EquipmentKind, string>> = { SOURCE: 'Source', RELAY: 'Relay', TRIP_RELAY: 'Trip relay',
-  PUSH_BUTTON: 'Button', JUNCTION: 'Junction', INFEED: 'Infeed', MEASUREMENT_LIST: 'Measurements', POINT_PANEL: 'Panel',
+  PUSH_BUTTON: 'Button', DOUBLE_BUTTON: 'Button', JUNCTION: 'Junction', INFEED: 'Infeed', MEASUREMENT_LIST: 'Measurements', POINT_PANEL: 'Panel',
   TAP_TRANSFORMER: 'Transformer' };
 
 /** Short symbol name for words: "CB Y130"; a label that already starts with its kind stays as it is. */

@@ -10,6 +10,8 @@ import { PointPanelCard } from './PointPanelCard';
 import { IedCard } from './IedCard';
 import { TapTransformerBody } from './TapTransformerBody';
 import { JunctionBody } from './JunctionBody';
+import { TwoWayButtonBody } from './TwoWayButtonBody';
+import { twoWayState } from './twoWay';
 import { kindInfo, stateTone } from './kindInfo';
 import { colorScheme, paintFor, stateFill } from './stateColors';
 import './equipment-node.css';
@@ -36,7 +38,7 @@ function EquipmentNodeView({ id, data, selected }: NodeProps<NodeType>) {
   const snapshot = useCallback(() => store.get(id), [id, store]);
   const value = useSyncExternalStore(subscribe, snapshot, snapshot);
   const linked = !!data.state_mapping;
-  const switching = ['CB', 'DS', 'ES'].includes(data.kind);
+  const switching = ['CB', 'DS', 'ES', 'DOUBLE_BUTTON'].includes(data.kind); // confirmed changes pulse
   const position = switchPosition(data, value);
   const operatedValue = data.trip_state_polarity !== 'operated_false';
   const relayState = tripRelayState(linked, value, operatedValue);
@@ -74,6 +76,16 @@ function EquipmentNodeView({ id, data, selected }: NodeProps<NodeType>) {
     <Terminal id="north" position={Position.Top} /><Terminal id="west" position={Position.Left} />
     <TapTransformerBody nodeId={id} data={data} />
     <Terminal id="east" position={Position.Right} /><Terminal id="south" position={Position.Bottom} /></div>;
+  if (data.kind === 'DOUBLE_BUTTON') { // ADR-0151: no terminals; two halves; the state words under them
+    const shown = twoWayState(data, value);
+    return <div className={`equipment-node cat-control two-way-node${selected ? ' selected' : ''}${shown.fill ? ` fill-${shown.fill}` : ''}${idle ? ' ied-stopped' : ''}`}
+      data-pulse={changes ? changes % 2 ? 'a' : 'b' : undefined}>
+      <TwoWayButtonBody data={data} value={value} />
+      <div className="equipment-label">{data.label}</div>
+      {badge && <div className="equipment-mode" title={modeStatus(badge).hint}>{modeStatus(badge).label}</div>}
+      <div className={`equipment-state tone-${idle ? 'stopped' : tone}`}>{idle ? RUN_SHAPE_COPY.equipmentStopped : shown.text}</div>
+    </div>;
+  }
   const scheme = colorScheme(data);
   const fill = stateFill(data, position, value, linked);
   const fillColor = scheme && (fill === 'active' ? scheme.active : fill === 'inactive' ? scheme.inactive : null);

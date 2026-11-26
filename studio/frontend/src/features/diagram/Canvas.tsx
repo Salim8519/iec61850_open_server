@@ -145,6 +145,7 @@ function FlowCanvas({ diagram, locked, valueStore, iedNames, energization, modeB
     const node: NodeType = { id: crypto.randomUUID(), type: 'equipment', position,
       data: { kind, label: defaultLabel(kind, diagram.nodes.filter(n => n.data.kind === kind).length + 1), rotation: 0,
         ...(kind === 'PUSH_BUTTON' ? { push_mode: 'latching_status' as const } : {}),
+        ...(kind === 'DOUBLE_BUTTON' ? { initial_position: 'open' as const } : {}),
         ...(kind === 'MEASUREMENT_LIST' ? { measurements: [] } : {}),
         ...(kind === 'POINT_PANEL' ? { ied_id: null, points: [] } : {}),
         ...(kind === 'IED' ? { ied_id: null } : {}),
@@ -157,8 +158,10 @@ function FlowCanvas({ diagram, locked, valueStore, iedNames, energization, modeB
     draftRef.current = null; setDraft(null);
     if (moved && !locked) change({ ...diagram, nodes: moved });
   }, [change, diagram, locked]);
-  const nodeClick = useCallback((_: React.MouseEvent, node: NodeType) => {
+  const nodeClick = useCallback((event: React.MouseEvent, node: NodeType) => {
     if (locked && node.data.kind === 'PUSH_BUTTON') operate(node.id, 'press');
+    const half = (event.target as Element).closest?.('[data-two-way]')?.getAttribute('data-two-way');
+    if (locked && node.data.kind === 'DOUBLE_BUTTON' && half) operate(node.id, half); // ADR-0151: off or on
   }, [locked, operate]);
   const paneClick = useCallback(() => setSelection([]), [setSelection]);
   const nodeContext = useCallback((event: React.MouseEvent, node: NodeType) => {

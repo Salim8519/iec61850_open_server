@@ -13,6 +13,7 @@ const SCHEMES: Partial<Record<EquipmentKind, ColorScheme>> = {
   ES: { active: GREEN, inactive: WHITE, activeLabel: 'Closed', inactiveLabel: 'Open' },
   TRIP_RELAY: { active: RED, inactive: WHITE, activeLabel: 'Operated', inactiveLabel: 'Reset' },
   PUSH_BUTTON: { active: GREEN, inactive: WHITE, activeLabel: 'Pressed', inactiveLabel: 'Released' },
+  DOUBLE_BUTTON: { active: GREEN, inactive: WHITE, activeLabel: 'On', inactiveLabel: 'Off' },
 };
 
 /** Default scheme for a kind, or null when the object has no two-state appearance. */
@@ -38,7 +39,7 @@ export type Fill = 'active' | 'inactive' | 'intermediate' | 'invalid' | null;
 /** Which appearance applies for the current confirmed state; null keeps the neutral card. */
 export function stateFill(data: EquipmentData, position: string, value: unknown, linked: boolean): Fill {
   if (!linked || !defaultScheme(data)) return null;
-  if (['CB', 'DS', 'ES'].includes(data.kind)) {
+  if (['CB', 'DS', 'ES', 'DOUBLE_BUTTON'].includes(data.kind)) {
     if (position === 'Closed') return 'active';
     if (position === 'Open') return 'inactive';
     if (position === 'Intermediate') return 'intermediate';

@@ -4,6 +4,7 @@
 .explorer-bar-error { flex-basis: 100%; font-size: 14px; }
 .explorer-host input { width: 220px; }
 .explorer-port input { width: 90px; }
+.explorer-card select { min-width: 200px; max-width: 300px; }
 .explorer-error { margin: 0; color: var(--error); font-weight: 600; }
 .explorer-split { --side-width: 300px; }
 .explorer-tree-filter .filter-bar { padding: 8px 10px; }

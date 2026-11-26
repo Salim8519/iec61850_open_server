@@ -15,12 +15,12 @@ func (s *Service) Operate(reference string, value, options any, confirmed bool) 
 		return nil, apperr.RuntimeError("Commands are not available in this copy of ScadaBench")
 	}
 	s.mu.Lock()
-	state, host, port := s.state, s.host, s.port
+	state, host, port, local := s.state, s.host, s.port, s.local
 	s.mu.Unlock()
 	if state != "connected" || port == nil {
 		return nil, apperr.ValueError("Connect to a device first")
 	}
-	result, err := s.control.Operate(host, port, reference, value, options)
+	result, err := s.control.Operate(host, port, reference, value, withLocal(options, local))
 	if err != nil {
 		return nil, err
 	}
@@ -34,4 +34,16 @@ func (s *Service) Operate(reference string, value, options any, confirmed bool) 
 		observed = get(values, status)
 	}
 	return pyjson.NewObject().Set("result", result).Set("summary", summary).Set("observed", observed), nil
+}
+
+// withLocal adds the association's card address to the command options (ADR-0152).
+func withLocal(options any, local string) any {
+	if local == "" {
+		return options
+	}
+	given, ok := options.(*pyjson.Object)
+	if !ok {
+		return pyjson.NewObject().Set("local", local)
+	}
+	return copyObject(given).Set("local", local)
 }

@@ -6,6 +6,8 @@ import { StatusPill } from '../../ui/StatusPill';
 import { needsStatus, UI_STATUS } from '../../copy/status';
 import { SourceEditor } from '../test/SourceEditor';
 import { ControlMapping } from './ControlMapping';
+import { TwoWayCommands } from './TwoWayCommands';
+import { hasButtonCommand } from '../../equipment/twoWay';
 import { RelayStatusEditor } from './RelayStatusEditor';
 import { MeasurementEditor } from './MeasurementEditor';
 import { PointPanelSheet } from './points/PointPanelSheet';
@@ -39,6 +41,7 @@ export function EquipmentSheet({ node, project, locked, busy, operation, section
   const data = node.data;
   const info = kindInfo(data.kind);
   const switching = ['CB', 'DS', 'ES'].includes(data.kind);
+  const twoWay = data.kind === 'DOUBLE_BUTTON';
   const trip = data.kind === 'TRIP_RELAY';
   const push = data.kind === 'PUSH_BUTTON';
   const statusButton = push && data.push_mode !== 'spc_momentary';
@@ -46,11 +49,11 @@ export function EquipmentSheet({ node, project, locked, busy, operation, section
   const iedComponent = data.kind === 'IED';
   const showState = !['JUNCTION', 'RELAY', 'INFEED', 'MEASUREMENT_LIST', 'POINT_PANEL', 'TAP_TRANSFORMER', 'IED'].includes(data.kind) &&
     (!push || statusButton);
-  const showControl = switching || trip || (push && !statusButton);
-  const canAct = statusButton ? !!data.state_mapping : !!data.control_binding;
+  const showControl = switching || twoWay || trip || (push && !statusButton);
+  const canAct = statusButton ? !!data.state_mapping : twoWay ? !!data.state_mapping || hasButtonCommand(data) : !!data.control_binding;
   const missing = setupItems(data).filter(item => !item.done && !item.optional);
   const optional = setupItems(data).filter(item => !item.done && item.optional);
-  const linkedIed = data.control_binding?.ied_id ?? (data.state_mapping?.mode === 'contacts_to_dbpos'
+  const linkedIed = (data.control_binding ?? data.off_control ?? data.on_control)?.ied_id ?? (data.state_mapping?.mode === 'contacts_to_dbpos'
     ? data.state_mapping.open.ied_id : data.state_mapping?.source.ied_id);
   const source = data.kind === 'SOURCE' && data.state_mapping?.mode === 'direct' ? data.state_mapping.source : null;
   return <aside className={`sheet cat-${info.category}`} aria-label={`${data.label} properties`}>
@@ -66,7 +69,7 @@ export function EquipmentSheet({ node, project, locked, busy, operation, section
       {locked && section && <section className="sheet-section"><h3>Power</h3>
         <p className="energy-sentence">{section}</p></section>}
       {locked && canAct && <section className="sheet-section"><h3>{TEST_COPY.operateTitle}<span className="sheet-tag"> · {TEST_COPY.operateTag}</span></h3>
-        {switching ? <SwitchOperate key={node.id} node={node} project={project} busy={busy} operate={operate} />
+        {switching || twoWay ? <SwitchOperate key={node.id} node={node} project={project} busy={busy} operate={operate} />
         : <div className="sheet-actions">{trip ? <>
           <button disabled={busy} onClick={() => operate(node.id, 'reset')}>Reset</button>
           <button className="danger" disabled={busy} onClick={() => operate(node.id, 'operate')}>Operate</button>
@@ -82,8 +85,9 @@ export function EquipmentSheet({ node, project, locked, busy, operation, section
         <StateMappingEditor key={`${node.id}:state:${data.push_mode}`} data={data} ieds={project.ieds}
           disabled={locked} update={update} /></section>}
       {showControl && <section className="sheet-section"><h3>Command goes to</h3>
-        <ControlMapping key={`${node.id}:control:${data.push_mode}`} data={data} ieds={project.ieds}
-          disabled={locked} update={update} /></section>}
+        {twoWay ? <TwoWayCommands key={`${node.id}:control`} data={data} ieds={project.ieds} disabled={locked} update={update} />
+          : <ControlMapping key={`${node.id}:control:${data.push_mode}`} data={data} ieds={project.ieds}
+            disabled={locked} update={update} />}</section>}
       {data.kind === 'RELAY' && <section className="sheet-section"><h3>Signals on this relay</h3>
         <RelayStatusEditor key={node.id} nodeId={node.id} data={data} project={project} locked={locked}
           update={update} perform={perform} /></section>}
@@ -99,7 +103,7 @@ export function EquipmentSheet({ node, project, locked, busy, operation, section
         <SourceEditor point={source} project={project} perform={perform} /></section>}
       <section className="sheet-section"><AdvancedSettings data={data} locked={locked} update={update} applyColors={applyColors} />
         {!locked && <div className="row sheet-actions">
-          {!['JUNCTION', 'RELAY', 'MEASUREMENT_LIST', 'POINT_PANEL', 'IED'].includes(data.kind) && <button className="ghost" onClick={() =>
+          {!['JUNCTION', 'RELAY', 'MEASUREMENT_LIST', 'POINT_PANEL', 'IED', 'DOUBLE_BUTTON'].includes(data.kind) && <button className="ghost" onClick={() =>
             update({ ...data, rotation: (data.rotation + 90) % 360 })}><RotateCw size={16} />Rotate</button>}
           <button className="ghost" onClick={duplicate}><Copy size={16} />Duplicate</button>
           {linkedIed && showFlow && <button className="ghost" onClick={() => showFlow(linkedIed)}>

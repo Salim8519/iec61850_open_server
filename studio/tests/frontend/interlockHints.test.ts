@@ -11,13 +11,17 @@ test('hints never disable switching and always name their source', () => {
   assert.doesNotMatch(box, /disabled/, 'the hint box has no way to block a command');
   const operate = sheet.slice(sheet.indexOf('<h3>{TEST_COPY.operateTitle}'), sheet.indexOf('<SwitchHints'));
   assert.match(operate, /<SwitchOperate /, 'the Operate area holds Open and Close (ADR-0108)');
-  const buttons = read('features/diagram/SwitchOperate.tsx').replace(/\s+/g, ' ')
-    .match(/<button(?:=>|[^>])*>(Open|Close)<\/button>/g) ?? [];
-  assert.equal(buttons.length, 2, 'Open and Close are both in the Operate area');
-  for (const button of buttons) {
-    assert.match(button, /^<button (className="(primary )?wire" )?disabled=\{busy \|\| held\} /,
-      `${button} is only disabled while busy or while a selection is held, never by a hint`);
-  }
+  // The two buttons name their action through words(): Open/Close for a switch, the halves' words
+  // for a two-way button (ADR-0151). Besides busy and a held selection, only a two-way button half
+  // without its own single command (ADR-0153) is disabled; a hint never disables one.
+  const operateSource = read('features/diagram/SwitchOperate.tsx').replace(/\s+/g, ' ');
+  assert.match(operateSource, /open: 'Open', close: 'Close'/, 'a switch still says Open and Close');
+  assert.match(operateSource, /\(\[first, second\] as Action\[\]\)\.map\(action => <button /,
+    'Open and Close are both in the Operate area');
+  assert.match(operateSource, /disabled=\{busy \|\| held \|\| missing\(action\)\}/,
+    'only busy, a held selection or a missing half command disables a button, never a hint');
+  assert.match(operateSource, /const missing = \(action: Action\) => button && hasHalfCommands\(node\.data\) && !commandOf\(action\);/,
+    'only a two-way button half without its command counts as missing');
   assert.match(box, /<Hint id="switch\.hints"/);
   assert.match(hint('switch.hints'), /not from the IED/);
   assert.match(hint('switch.hints'), /never blocks/);

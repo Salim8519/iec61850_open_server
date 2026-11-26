@@ -40,7 +40,8 @@ type Service struct {
 	mu        sync.Mutex // the fields below; never held across a worker request
 	process   worker.Process
 	host      string
-	port      any // nil while no endpoint
+	local     string // the card address of this association (ADR-0152); "" = Windows chooses
+	port      any    // nil while no endpoint
 	state     string
 	message   string
 	cache     map[string]any
@@ -213,8 +214,12 @@ func (s *Service) Status() *pyjson.Object {
 		}
 		watch = append(watch, merged)
 	}
-	return pyjson.NewObject().Set("state", s.state).Set("message", s.message).Set("host", host).Set("port", port).
+	status := pyjson.NewObject().Set("state", s.state).Set("message", s.message).Set("host", host).Set("port", port).
 		Set("watch", watch).Set("interval_ms", s.interval).Set("polling", s.polling).Set("reads", s.reads)
+	if s.local != "" && s.port != nil { // Go-only (ADR-0152): the card this association goes out from
+		status.Set("local", s.local)
+	}
+	return status
 }
 
 // Activity is the explorer part of /activity.

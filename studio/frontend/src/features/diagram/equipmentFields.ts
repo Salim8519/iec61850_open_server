@@ -2,17 +2,18 @@ import type { EquipmentData, EquipmentKind } from '../../api/types';
 
 // Which settings a beginner sees first and which wait under "Advanced" (UI-04).
 export type SheetField = 'name' | 'start_position' | 'push_mode' | 'push_value' | 'push_rest_value'
-  | 'push_reset_ms' | 'trip_command_polarity' | 'trip_state_polarity' | 'colors' | 'infeed_type' | 'infeed_state';
+  | 'push_reset_ms' | 'button_labels' | 'trip_command_polarity' | 'trip_state_polarity' | 'colors' | 'infeed_type' | 'infeed_state';
 
 const SWITCHES: EquipmentKind[] = ['CB', 'DS', 'ES'];
 
 export function basicFields(kind: EquipmentKind): SheetField[] {
   if (kind === 'INFEED') return ['name', 'infeed_type', 'infeed_state'];
+  if (kind === 'DOUBLE_BUTTON') return ['name', 'button_labels', 'start_position'];
   return SWITCHES.includes(kind) ? ['name', 'start_position'] : ['name'];
 }
 
 export function advancedFields(data: Pick<EquipmentData, 'kind' | 'push_mode'>): SheetField[] {
-  if (SWITCHES.includes(data.kind)) return ['colors'];
+  if (SWITCHES.includes(data.kind) || data.kind === 'DOUBLE_BUTTON') return ['colors'];
   if (data.kind === 'TRIP_RELAY') return ['trip_command_polarity', 'trip_state_polarity', 'colors'];
   if (data.kind === 'PUSH_BUTTON') {
     const mode = data.push_mode || 'latching_status';

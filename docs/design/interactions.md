@@ -106,6 +106,10 @@ What can be clicked is visible before anyone tries (Raised panels, ADR-0147):
   the authoritative project.
 - Save always (ADR-0101): every edit saves by itself the moment it is valid; no Save buttons. A
   wrong value keeps its text, shows one red line with words under the field and is not sent.
+- Two-way button (ADR-0151) has no wire terminals: two halves in its own words (Off/On by default).
+  While running a click on a half sends that half (a DPC like a breaker, or straight onto its
+  simulated point without a command); the pressed half sits in with a tick, Moving and Bad press
+  neither half and say so. It never carries power.
 - Push Button has no wire terminals and is pressed by clicking it on the canvas
   while running (press and select are one gesture); the properties panel stays
   as the detailed view. New buttons default to latching Boolean status.

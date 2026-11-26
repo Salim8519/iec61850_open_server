@@ -37,6 +37,21 @@ func PortOpen(host string, port int64) (float64, bool) {
 	return round1(float64(time.Since(started).Nanoseconds()) / 1e6), true
 }
 
+// LocalProber is a Prober that goes out from local, one of this PC's own addresses (ADR-0152).
+type LocalProber func(local, host string, port int64) (float64, bool)
+
+// PortOpenFrom is PortOpen sent from the card that owns local, so the answer is that card's.
+func PortOpenFrom(local, host string, port int64) (float64, bool) {
+	started := time.Now()
+	dialer := net.Dialer{Timeout: ConnectTimeout, LocalAddr: &net.TCPAddr{IP: net.ParseIP(local)}}
+	connection, err := dialer.Dial("tcp", net.JoinHostPort(host, strconv.FormatInt(port, 10)))
+	if err != nil {
+		return 0, false
+	}
+	connection.Close()
+	return round1(float64(time.Since(started).Nanoseconds()) / 1e6), true
+}
+
 func round1(value float64) float64 { return math.RoundToEven(value*10) / 10 }
 
 // Service is ScanService: one scan at a time, its state polled by the page every 300 ms.
@@ -44,10 +59,13 @@ type Service struct {
 	executable string
 	memory     *memory.Store
 	probe      Prober
+	probeFrom  LocalProber // probes that name a card's address (ADR-0152)
 	spawn      worker.Spawner
 	mu         sync.Mutex
 	state      *pyjson.Object
 	found      []*pyjson.Object
+	groups     []*pyjson.Object // Go-only modes: one entry per scanned network (nil: classic scan)
+	mode       string           // "auto" or "range" while groups is set
 	stop       chan struct{}
 	done       chan struct{}
 	changes    // OnChange: the push stream's "scan" topic
@@ -61,7 +79,8 @@ func NewService(executable string, store *memory.Store, probe Prober, spawn work
 	if spawn == nil {
 		spawn = worker.Spawn
 	}
-	s := &Service{executable: executable, memory: store, probe: probe, spawn: spawn, stop: make(chan struct{})}
+	s := &Service{executable: executable, memory: store, probe: probe, probeFrom: PortOpenFrom, spawn: spawn,
+		stop: make(chan struct{})}
 	s.state = newState("idle", "", int64(102), 0, "", nil)
 	return s
 }
@@ -123,9 +142,9 @@ func (s *Service) Start(text, port any) (*pyjson.Object, error) {
 	s.mu.Lock()
 	s.state = newState("scanning", plan.Range, port, plan.Count,
 		"Looking for IEDs on "+strconv.Itoa(plan.Count)+" address(es)", numlog.Now())
-	s.found = nil
+	s.found, s.groups, s.mode = nil, nil, ""
 	s.mu.Unlock()
-	go s.run(plan.Hosts, number, port, stop, done)
+	go s.run(classicTargets(plan.Hosts), number, port, stop, done)
 	return s.Status(), nil
 }
 
@@ -179,8 +198,12 @@ func (s *Service) Status() *pyjson.Object {
 	for index, entry := range s.found {
 		found[index] = copyObject(entry)
 	}
+	groups, mode := s.groupsCopy(), s.mode
 	s.mu.Unlock()
 	state.Set("found", found)
+	if groups != nil { // Go-only modes (ADR-0152); a classic scan's status keeps Python's bytes
+		state.Set("mode", mode).Set("groups", groups)
+	}
 	if current, _ := state.Get("state"); current == "idle" && s.memory != nil {
 		remembered, _ := s.memory.Get().Get("find")
 		value, _ := remembered.(*pyjson.Object).Get("range")

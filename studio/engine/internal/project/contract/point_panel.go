@@ -19,9 +19,10 @@ const PointPanelLimit = 300
 var knownKind = literal(equipmentKinds...)
 
 // kindChoice accepts every kind of equipmentKinds, the point panel, the tap-changer
-// transformer (ADR-0109) and the IED component (ADR-0112).
+// transformer (ADR-0109), the IED component (ADR-0112) and the two-way button (ADR-0151).
 func kindChoice(c *collector, at loc, input any) (any, bool) {
-	if input == pointPanelKind || input == tapTransformerKind || input == iedComponentKind {
+	if input == pointPanelKind || input == tapTransformerKind || input == iedComponentKind ||
+		input == doubleButtonKind {
 		return input, true
 	}
 	return knownKind(c, at, input)

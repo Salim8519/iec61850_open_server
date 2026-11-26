@@ -3,12 +3,11 @@ import type { Release } from './types.ts';
 
 export const RELEASES_030: Release[] = [
   { version: '0.1.38', title: 'Depth you can see, and what is new at a glance', notes: [
-    'Changed: ScadaBench has depth. Panels sit raised on a grey workspace and tables and read-only values sit in sunken boxes, so what you can press and what you only read look different.',
-    'Changed: buttons lift when you point at them and press in when clicked; disabled buttons stay readable, with a dashed border instead of fading out.',
-    'Changed: Run / Stop is a button with corners; round shapes now always mean a status.',
-    'Changed: buttons that send a command to an IED or the network, such as Open, Close and Operate, have a double border.',
-    'Changed: Find IEDs lists each network card once, however many IP addresses it has. A card on several networks shows each network as a button that fills in the addresses to check.',
-    'New: after an update, a short "What\'s new" window lists the changes in this version, with earlier versions one click away. Help › What\'s new opens it again.',
+    'Changed: ScadaBench has depth. Panels sit raised and values you only read sit in sunken boxes; buttons lift when you point at them, and buttons that send a command to a device have a double border.',
+    'New: Two-way button in SLD › Add, for any two-state control such as Local / Remote, Auto / Manual or In / Out. Its state comes from two single points or one double point, and each half sends its own command. Pick ready words or type your own.',
+    'New: Find IEDs checks your networks by itself as soon as you open it, or only the addresses you type. You choose the network card it uses, and IED Explorer keeps that card.',
+    'Changed: Re-import CID is at the top of each device, next to Delete.',
+    'New: after an update, a short "What\'s new" window lists the changes in this version. Help › What\'s new opens it again.',
   ] },
   { version: '0.1.37', title: 'Commands to real devices: every type, step by step', notes: [
     'New: Monitor real device sends every command type in the device\'s file: on/off, open/close, whole numbers, lists (for example the mode), set points and raise/lower (tap changers). Each one uses the device\'s own control model.',

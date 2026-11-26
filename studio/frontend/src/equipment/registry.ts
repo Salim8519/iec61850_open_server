@@ -11,6 +11,7 @@ export const equipment: { kind: EquipmentKind; label: string; subtitle: string }
   { kind: 'RELAY', label: 'Protection relay', subtitle: 'Status panel · initiate signals' },
   { kind: 'TRIP_RELAY', label: 'Trip relay', subtitle: 'SPC · latching' },
   { kind: 'PUSH_BUTTON', label: 'Push button', subtitle: 'Click to press · no wires' },
+  { kind: 'DOUBLE_BUTTON', label: 'Two-way button', subtitle: 'Off/On like a breaker · DPC · no wires' },
   { kind: 'POINT_PANEL', label: 'Point panel', subtitle: 'Many points of one IED · set or operate in a popup' },
   { kind: 'JUNCTION', label: 'Junction', subtitle: 'Drawing connection point' },
   { kind: 'INFEED', label: 'Infeed', subtitle: 'Line, transformer or grid feeding the station' },

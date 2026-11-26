@@ -39,29 +39,20 @@ test('an open tool always offers the way back to the list', () => {
   assert.match(read('features/tools/ToolsPage.tsx'), /onClick=\{\(\) => openTool\(null\)\}/);
 });
 
-test('find IEDs proposes each adapter network, at most a /24, plus this PC', async () => {
-  const { networkOf, rangeChoices } = await import('../../frontend/src/features/tools/find/ranges.ts');
-  assert.equal(networkOf('192.168.10.37', 24), '192.168.10.0/24');
-  assert.equal(networkOf('172.16.5.20', 16), '172.16.5.0/24');
-  assert.equal(networkOf('10.0.0.37', 28), '10.0.0.32/28');
-  const adapter = (status: string, ip: string) => ({ guid: ip, name: 'Lab', description: '', status, index: 1, speed: '',
-    kind: 'ethernet', default_route: false, addresses: [{ ip, prefix: 24, skip_as_source: false, origin: '' }] });
-  const choices = rangeChoices([adapter('Up', '10.1.2.3'), adapter('Down', '10.9.9.9'), adapter('Up', '169.254.1.1')], 'This PC');
-  assert.deepEqual(choices.map(item => item.range), ['10.1.2.0/24', '127.50.0.0/24']);
-});
-
-test('find IEDs lists each interface once, with its networks beside it', async () => {
-  const { rangeChoices, rememberedChoice } = await import('../../frontend/src/features/tools/find/ranges.ts');
-  const address = (ip: string, prefix = 24) => ({ ip, prefix, skip_as_source: false, origin: '' });
-  const ethernet = { guid: 'eth', name: 'Ethernet', description: '', status: 'Up', index: 1, speed: '', kind: 'ethernet',
-    default_route: false, addresses: [address('10.0.0.5'), address('10.0.0.21'), address('192.168.1.7'), address('169.254.3.3')] };
-  const choices = rangeChoices([ethernet], 'This PC');
-  assert.deepEqual(choices.map(item => item.key), ['eth', 'this-pc']);
-  assert.equal(choices[0].label, 'Ethernet (2 networks)');
-  assert.deepEqual(choices[0].networks.map(item => item.range), ['10.0.0.0/24', '192.168.1.0/24']);
-  assert.equal(choices[0].range, '10.0.0.0/24');
-  assert.equal(rememberedChoice(choices, 'eth|192.168.1.7')?.key, 'eth', 'a choice saved per address still finds its interface');
-  assert.equal(rememberedChoice(choices, 'gone'), undefined);
+test('find IEDs shows what each network went through, in plain words', async () => {
+  const { agoText, FIND_MODE_COPY } = await import('../../frontend/src/copy/find.ts');
+  assert.equal(agoText(1000, 1030), 'just now');
+  assert.equal(agoText(1000, 1000 + 125), '2 min ago');
+  assert.equal(agoText(null), '');
+  assert.equal(FIND_MODE_COPY.networksButton(2, 4347), 'Networks: 2 · 4,347 addresses');
+  assert.equal(FIND_MODE_COPY.checked('2 min ago', 1), '1 found · 2 min ago');
+  assert.equal(FIND_MODE_COPY.checking(1152, 4093), 'Checking 28%');
+  assert.equal(FIND_MODE_COPY.willCheck(4, 'Ethernet', '172.26.0.251'), 'Will check 4 addresses from Ethernet (172.26.0.251).');
+  assert.equal(FIND_MODE_COPY.willCheck(1, 'Specific range', ''), 'Will check 1 address. Windows chooses the card.');
+  const page = read('features/tools/find/FindTool.tsx') + read('features/tools/find/AutoNetworks.tsx');
+  assert.doesNotMatch(page, /kind === 'ethernet'|'wifi'/, 'the engine decides which cards are scanned by themselves');
+  assert.match(page, /PanelPopover/, 'the networks open from one toolbar button, not a panel above the results');
+  assert.match(read('features/tools/find/FindResults.tsx'), /FullViewButton/, 'the results have Full view like the other lists');
 });
 
 test('explorer sends a command only through the confirmation step and never writes', () => {

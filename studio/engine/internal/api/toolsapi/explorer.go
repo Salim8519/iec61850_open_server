@@ -42,7 +42,11 @@ func (a *Area) explorerRoutes() []api.Route {
 			if err != nil {
 				return nil, err
 			}
-			return service.Connect(value(data, "host", ""), value(data, "port", int64(102)))
+			card, chosen := data.Get("card") // Go-only (ADR-0152): connect through this network card
+			if !chosen {
+				return service.Connect(value(data, "host", ""), value(data, "port", int64(102)))
+			}
+			return a.connectThrough(data, card)
 		}),
 		route("POST", "/tools/explorer/disconnect", false, func(*http.Request) (any, error) {
 			return service.Disconnect(), nil

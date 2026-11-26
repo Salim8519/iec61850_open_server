@@ -1,0 +1,15 @@
+/* Two-way button on the canvas (ADR-0151): two halves side by side. Running halves are raised
+   buttons (ADR-0147); a pressed half shows a tick and its state colour; stopped halves are flat. */
+.equipment-node.two-way-node { width: auto; min-width: 132px; padding: 8px 8px 7px; }
+.two-way { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.two-way-half { min-height: 30px; padding: 0 8px; font-size: 12px; font-weight: 650; gap: 4px;
+  display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+  border-radius: var(--radius-small); border: var(--line) solid var(--control-border); background: var(--surface); }
+.two-way-half.still { box-shadow: none; color: var(--text-2, #4b5768); }
+.two-way-half.pressed { font-weight: 800; }
+/* A pressed half sits in: sunken, never raised, so pressed vs not reads without colour. */
+button.two-way-half.pressed { box-shadow: var(--shadow-press); }
+/* Moving (00) and bad (11) press neither half: dashed amber or red outline and words under it. */
+.two-way-moving .two-way-half { border-style: dashed; border-color: #d97706; }
+.two-way-bad .two-way-half { border-style: dashed; border-color: var(--error); }
+.equipment-node.two-way-node.fill-bad .equipment-state { color: var(--error); border-color: #fca5a5; }

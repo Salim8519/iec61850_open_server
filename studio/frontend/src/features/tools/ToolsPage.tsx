@@ -20,7 +20,7 @@ export function ToolsPage({ project, locked, perform, tool, openTool, running, a
   tool: ToolId | null; openTool: (tool: ToolId | null) => void; running: Partial<Record<ToolId, string>>;
   activity: Activity | null; runIeds: () => void;
 }) {
-  const [target, setTarget] = useState<{ host: string; port: number } | undefined>();
+  const [target, setTarget] = useState<{ host: string; port: number; card?: string } | undefined>();
   if (tool) {
     const card = TOOLS.find(entry => entry.id === tool)!;
     const Icon = ICONS[tool];
@@ -34,7 +34,7 @@ export function ToolsPage({ project, locked, perform, tool, openTool, running, a
     return <div className={`content${tool === 'traffic' ? '' : ' fill-page'}`}>
       {tool !== 'gateway' && tool !== 'snmp' && header()}
       {tool === 'explorer' && <ExplorerTool target={target} />}
-      {tool === 'find' && <FindTool openExplorer={(host, port) => { setTarget({ host, port }); openTool('explorer'); }}
+      {tool === 'find' && <FindTool openExplorer={(host, port, card) => { setTarget({ host, port, card }); openTool('explorer'); }}
         known={knownAddresses(project)} />}
       {tool === 'gateway' && <ScadaTool header={header} ieds={project.ieds} runState={project.runtime} runIeds={runIeds} activity={activity} />}
       {tool === 'snmp' && <SnmpTool header={header} />}

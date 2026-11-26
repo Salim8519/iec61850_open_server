@@ -29,7 +29,7 @@ type Target struct {
 
 // ExpectedCDC is expected_cdc.
 func ExpectedCDC(kind string) (string, error) {
-	if Switches[kind] {
+	if DoublePoint[kind] {
 		return "DPC", nil
 	}
 	if kind == "TRIP_RELAY" || kind == "PUSH_BUTTON" {
@@ -70,6 +70,11 @@ func SemanticCommand(data *pyjson.Object, action string, value any) (string, boo
 			return "reset", flag, nil
 		case kind == "PUSH_BUTTON":
 			return "press", flag, nil
+		case kind == DoubleButtonKind:
+			if flag {
+				return "on", flag, nil
+			}
+			return "off", flag, nil
 		}
 		return "", false, apperr.ValueError("This equipment type is not controllable")
 	}
@@ -81,6 +86,8 @@ func SemanticCommand(data *pyjson.Object, action string, value any) (string, boo
 			return action, operated, nil
 		}
 		return action, !operated, nil
+	case kind == DoubleButtonKind && (action == "on" || action == "off"):
+		return action, action == "on", nil
 	case kind == "PUSH_BUTTON" && pyval.Get(data, "push_mode") == "spc_momentary" && action == "press":
 		return action, pyval.Truthy(getOr(data, "push_value", true)), nil
 	case kind == "PUSH_BUTTON" && pyval.Get(data, "push_mode") == "self_resetting" && action == "press":
@@ -110,9 +117,10 @@ func FeedbackTargets(data, mapping *pyjson.Object, action string) ([]Target, err
 		}
 		return []Target{{BindingOf(pyval.Map(mapping, "source")), value}}, nil
 	}
-	if !Switches[kind] {
+	if !DoublePoint[kind] {
 		return nil, apperr.ValueError("This equipment type is not controllable")
 	}
+	action = positionAction(kind, action)
 	if action != "open" && action != "close" {
 		return nil, apperr.ValueError("Switch feedback requires an Open or Close action")
 	}

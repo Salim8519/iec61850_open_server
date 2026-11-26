@@ -36,7 +36,7 @@ func usesIED(data *pyjson.Object, ids map[string]bool) bool {
 		}
 	}
 	if measurementUsesIED(data, ids) || pointPanelUsesIED(data, ids) || tapChangerUsesIED(data, ids) ||
-		gooseUsesIED(data, ids) {
+		gooseUsesIED(data, ids) || buttonCommandsUseIED(data, ids) {
 		return true
 	}
 	control := pyval.Lookup(data, "control_binding", nil)
@@ -175,6 +175,7 @@ func dropNodeLinks(data *pyjson.Object, ids map[string]bool) {
 	dropPointPanelOf(data, ids)
 	dropTapChangerOf(data, ids)
 	dropGooseLinkOf(data, ids)
+	dropButtonCommandsOf(data, ids)
 	if control := pyval.Lookup(data, "control_binding", nil); pyval.Truthy(control) && ids[text(object(control), "ied_id")] {
 		data.Set("control_binding", nil)
 	}

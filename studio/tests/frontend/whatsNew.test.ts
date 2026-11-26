@@ -17,6 +17,12 @@ test('release notes are newest first, one entry per version, each with words', (
   }
 });
 
+test('from 0.1.38 a release has at most 5 notes, so the user reads the whole change at a glance', () => {
+  for (const release of RELEASES.filter(item => versionCode(item.version)! >= 1038)) {
+    assert.ok(release.notes.length <= 5, `${release.version} has ${release.notes.length} notes; merge them into 5 or fewer`);
+  }
+});
+
 test('version codes and lookups treat a +dev build as its release', () => {
   assert.equal(versionCode('0.1.36'), 1036);
   assert.equal(versionCode('0.1.35+dev'), 1035);

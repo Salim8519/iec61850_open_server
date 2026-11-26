@@ -3,6 +3,8 @@ import { Disclosure } from '../../ui/Disclosure';
 import { AppearanceEditor } from './AppearanceEditor';
 import { Hint } from '../../ui/Hint';
 import { NameField } from './NameField';
+import { TwoWayLabels } from './TwoWayLabels';
+import { offLabel, onLabel } from '../../equipment/twoWay';
 import { advancedFields, basicFields, INFEED_TYPES, polaritySentence, PUSH_MODES } from './equipmentFields';
 
 type Props = {
@@ -13,12 +15,15 @@ type Props = {
 /** Name and start position up front; everything rare inside one Advanced disclosure. */
 export function BasicSettings({ data, locked, update }: Omit<Props, 'applyColors'>) {
   const fields = basicFields(data.kind);
+  const button = data.kind === 'DOUBLE_BUTTON';
   return <>
     <NameField value={data.label} disabled={locked} change={label => update({ ...data, label })} />
+    {fields.includes('button_labels') && <TwoWayLabels data={data} locked={locked} update={update} />}
     {fields.includes('start_position') && <label>When the project starts<select disabled={locked}
       value={data.initial_position || 'open'}
       onChange={event => update({ ...data, initial_position: event.target.value as 'open' | 'closed' })}>
-      <option value="open">Open</option><option value="closed">Closed</option></select></label>}
+      <option value="open">{button ? offLabel(data) : 'Open'}</option>
+      <option value="closed">{button ? onLabel(data) : 'Closed'}</option></select></label>}
     {fields.includes('infeed_type') && <label>What feeds the station here<select disabled={locked}
       value={data.infeed_type || 'line'}
       onChange={event => update({ ...data, infeed_type: event.target.value as NonNullable<EquipmentData['infeed_type']> })}>
