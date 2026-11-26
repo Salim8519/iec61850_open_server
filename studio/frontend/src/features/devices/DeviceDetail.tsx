@@ -52,8 +52,10 @@ export function DeviceDetail({ ied, project, locked, busy = false, perform, prep
       <h2>{ied.name}</h2>
       <span className="small muted detail-facts">{facts}</span>
       <HelpTip text={ROLE_HELP} label="Which one should I choose?" />
-      <span className="gateway-spacer" />
-      <RunThisIed ied={ied} project={project} busy={busy} perform={perform} />
+      {/* The actions move as one group: beside the name when they fit, else together on the next row,
+          in the same order for every role (change 0247). */}
+      <div className="detail-actions">
+      <RunThisIed steady ied={ied} project={project} busy={busy} perform={perform} />
       <SegmentedControl<IedRole> label="What ScadaBench does with this device" value={ied.role} disabled={locked}
         onChange={role => perform(() => api(`/ieds/${ied.id}/settings`, 'PUT', { role }))} options={[
           ...ROLE_ORDER.map(role => ({ value: role, label: ROLE_COPY[role].label,
@@ -61,6 +63,7 @@ export function DeviceDetail({ ied, project, locked, busy = false, perform, prep
       <span className="detail-head-files">{/* Re-import and Delete stay side by side when the row wraps (0243) */}
         <ReimportIed iedId={ied.id} iedName={ied.name} disabled={locked} perform={perform} prepare={prepare} />
         <DeleteIed compact iedId={ied.id} iedName={ied.name} disabled={locked} perform={perform} prepare={prepare} /></span>
+      </div>
     </div>}
     {!full && <RoleLine ied={ied} network={project.network} openNetwork={openNetwork} />}
     <TabBar label="Device sections" value={tab} change={setTab} tabs={tabs.map(item => [item.id, item.label])}

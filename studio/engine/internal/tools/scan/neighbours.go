@@ -32,7 +32,7 @@ func firstHosts(groups []Group, neighbours map[string]bool) map[string]bool {
 		known[host] = true
 	}
 	for _, group := range groups {
-		if group.Key == ThisPC || strings.HasSuffix(group.Key, "|lab") {
+		if group.Key == ThisPC || strings.Contains(group.Key, "|lab") {
 			for _, host := range group.Hosts {
 				known[host] = true
 			}

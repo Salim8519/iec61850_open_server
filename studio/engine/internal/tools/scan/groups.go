@@ -16,8 +16,8 @@ type Group struct {
 	Hosts                             []string
 }
 
-// GroupsOf turns the automatic plan into groups: the networks in state "scan", each probed from
-// this PC's own address on it.
+// GroupsOf turns networks into groups: those in state "scan", each probed from this PC's own
+// address on it.
 func GroupsOf(networks []Network) []Group {
 	var groups []Group
 	for _, network := range networks {
@@ -29,10 +29,9 @@ func GroupsOf(networks []Network) []Group {
 	return groups
 }
 
-// StartGroups starts a scan of whole networks ("auto") or of the Specific range ("range").
-// newOnly keeps the last automatic results and scans only networks not in them (a card that was
-// just plugged in); with nothing new it changes nothing. Status() answers the result.
-func (s *Service) StartGroups(mode, label string, groups []Group, port any, newOnly bool) error {
+// StartGroups starts a scan of the chosen network ("network") or of typed addresses ("range");
+// Status() answers the result.
+func (s *Service) StartGroups(mode, label string, groups []Group, port any) error {
 	defer s.changed()
 	if err := CheckPort(port); err != nil {
 		return err
@@ -45,26 +44,7 @@ func (s *Service) StartGroups(mode, label string, groups []Group, port any, newO
 	if s.running() {
 		return apperr.ValueError("A scan is already running; stop it first")
 	}
-	keep := newOnly && s.mode == "auto" && s.groups != nil
-	if keep {
-		known := map[string]bool{}
-		for _, group := range s.groups {
-			key, _ := group.Get("key")
-			known[pytext.Str(key)] = true
-		}
-		var fresh []Group
-		for _, group := range groups {
-			if !known[group.Key] {
-				fresh = append(fresh, group)
-			}
-		}
-		if len(fresh) == 0 {
-			return nil // nothing new
-		}
-		groups = fresh
-	} else {
-		s.groups, s.found = []*pyjson.Object{}, nil
-	}
+	s.groups, s.found = []*pyjson.Object{}, nil
 	var targets []target
 	for _, group := range groups {
 		index := len(s.groups)

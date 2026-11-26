@@ -14,11 +14,11 @@ type CardAddress struct {
 	Prefix int
 }
 
-// Network states of the automatic plan (ADR-0152).
+// Network states (ADR-0152, change 0248).
 const (
-	NetworkScan = "scan" // scanned by the automatic mode
-	NetworkOff  = "off"  // a virtual or VPN card the user has not included
-	NetworkDown = "down" // the card is not connected
+	NetworkScan  = "scan"  // can be searched
+	NetworkDown  = "down"  // the card is not connected
+	NetworkEmpty = "empty" // the ScadaBench Lab card while no IED runs on it (change 0247)
 )
 
 // ThisPC is the key of the simulated IEDs on this PC (127.50.0.x).
@@ -27,16 +27,11 @@ const ThisPC = "this-pc"
 // WidestPrefix is the widest network one scan covers: a /20 is 4096 addresses.
 const WidestPrefix = 20
 
-// automaticKinds are scanned by themselves; virtual, VPN and Bluetooth cards need Include. The
-// ScadaBench Lab card is the app's own: its addresses are the simulated IEDs (change 0246).
-var automaticKinds = map[string]bool{"ethernet": true, "wifi": true, LabKind: true}
-
-// Network is one network Find IEDs may scan: the card, this PC's own address on it, the range
-// (at most a /20 around the own address) and whether the automatic mode scans it.
+// Network is one network Find IEDs can search: the card, this PC's own address on it, the range
+// (at most a /20 around the own address) and whether it can be searched now.
 type Network struct {
 	Key, Card, CardName, Kind, Own, Range, State, Note string
 	Count                                              int
-	Optional                                           bool // a virtual/VPN card: scanned only when included
 	first, last                                        uint32
 	list                                               []uint32 // set: exactly these addresses (the Lab card)
 }
@@ -53,10 +48,10 @@ func usableAddress(address CardAddress) (uint32, bool) {
 	return value, true
 }
 
-// Networks is the automatic plan: every network of every card, in the cards' order, then this
-// PC. include names the virtual/VPN cards the user switched on. A network wider than a /20 is
-// narrowed to the /20 around this PC's address, and the note says so.
-func Networks(cards []Card, include map[string]bool) []Network {
+// Networks lists every network of every card, in the cards' order, then this PC; the user picks
+// one and presses Search (change 0248). A network wider than a /20 is narrowed to the /20 around
+// this PC's address, and the note says so. The ScadaBench Lab card is one entry of its IEDs.
+func Networks(cards []Card) []Network {
 	var result []Network
 	for _, card := range cards {
 		if card.Kind == LabKind {
@@ -88,14 +83,11 @@ func Networks(cards []Card, include map[string]bool) []Network {
 			}
 			seen[text] = true
 			item := Network{Key: card.GUID + "|" + text, Card: card.GUID, CardName: card.Name, Kind: card.Kind,
-				Own: address.IP, Range: text, State: NetworkScan, Note: note, Optional: !automaticKinds[card.Kind],
+				Own: address.IP, Range: text, State: NetworkScan, Note: note,
 				first: first, last: last}
 			item.Count = int(last - first + 1) // this PC's own address too: an IED may listen on it
-			switch {
-			case card.Status != "Up":
-				item.State, item.Note = NetworkDown, "Not connected: plug it in and it is scanned by itself"
-			case !automaticKinds[card.Kind] && !include[card.GUID]:
-				item.State, item.Note = NetworkOff, "Virtual or VPN card: switch Include on to scan it"
+			if card.Status != "Up" {
+				item.State, item.Note = NetworkDown, "Not connected: plug in its cable, then press Search"
 			}
 			result = append(result, item)
 		}

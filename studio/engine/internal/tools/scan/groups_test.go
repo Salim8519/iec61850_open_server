@@ -54,8 +54,8 @@ func waitDone(t *testing.T, service *Service) *pyjson.Object {
 func TestAutomaticScanProbesEachNetworkFromItsCard(t *testing.T) {
 	service, live, from := groupService(t)
 	cards := testCards()[:1] // Ethernet on two networks
-	groups := GroupsOf(Networks(cards, nil))[:2]
-	if err := service.StartGroups("auto", "All connected networks", groups, int64(102), false); err != nil {
+	groups := GroupsOf(Networks(cards))[:2]
+	if err := service.StartGroups("auto", "All connected networks", groups, int64(102)); err != nil {
 		t.Fatal(err)
 	}
 	status := waitDone(t, service)
@@ -87,30 +87,6 @@ func TestAutomaticScanProbesEachNetworkFromItsCard(t *testing.T) {
 	}
 	if len(live.fields) != 2 {
 		t.Fatalf("each answering device is identified once: %d", len(live.fields))
-	}
-}
-
-func TestNewOnlyScansJustTheNetworksThatAppeared(t *testing.T) {
-	service, _, from := groupService(t)
-	all := GroupsOf(Networks(testCards()[:1], nil))[:2]
-	if err := service.StartGroups("auto", "All", all[:1], int64(102), false); err != nil {
-		t.Fatal(err)
-	}
-	waitDone(t, service)
-	from.Delete("172.26.0.38")
-	if err := service.StartGroups("auto", "All", all, int64(102), true); err != nil {
-		t.Fatal(err)
-	}
-	status := waitDone(t, service)
-	if _, again := from.Load("172.26.0.38"); again {
-		t.Fatal("the network already scanned is not probed again")
-	}
-	if len(mustGet(status, "groups").([]any)) != 2 || len(mustGet(status, "found").([]any)) != 2 ||
-		mustGet(status, "total") != int64(254) {
-		t.Fatalf("earlier results stay, only the new network is probed: %v", status)
-	}
-	if err := service.StartGroups("auto", "All", all, int64(102), true); err != nil || service.Scanning() {
-		t.Fatalf("nothing new starts nothing: %v", err)
 	}
 }
 
@@ -163,8 +139,8 @@ func TestNearbyAddressesAreProbedFirst(t *testing.T) {
 		time.Sleep(time.Millisecond) // a probe waits on the network, so workers stay in step
 		return 0, false
 	}
-	wifi := GroupsOf(Networks(testCards()[1:2], nil))[:1]
-	if err := service.StartGroups("auto", "All", wifi, int64(102), false); err != nil {
+	wifi := GroupsOf(Networks(testCards()[1:2]))[:1]
+	if err := service.StartGroups("auto", "All", wifi, int64(102)); err != nil {
 		t.Fatal(err)
 	}
 	waitDone(t, service)

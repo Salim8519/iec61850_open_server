@@ -13,7 +13,7 @@
 | Controls | 40 px high, primary actions 44 px, 8–10 px radius, 20 px icons |
 | Contrast | WCAG AA for text, accent and status colours (enforced by a test) |
 
-Shell: 232 px white sidebar (edge shadow, open place raised) with four places (Devices, SLD, Test, Settings at the
+Shell: 232 px white sidebar (edge shadow, open place raised) with five places (Devices, SLD, Tools, Test; Settings at the
 bottom with Activity) that collapses to 72 px icons below 1100 px; a 64 px top bar
 with page title, one-line subtitle, File menu, run state words and one Run/Stop button (8 px corners; only status is round, ADR-0147). The run state
 shows ○ stopped, ◐ some IEDs (amber dashed, white *Stop all*) or ● all IEDs (green *Stop*); green

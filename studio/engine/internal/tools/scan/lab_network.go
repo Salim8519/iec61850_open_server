@@ -18,10 +18,11 @@ func labNetwork(card Card) (Network, bool) {
 			list = append(list, value)
 		}
 	}
-	if len(list) == 0 {
-		return Network{}, false
+	if len(list) == 0 { // the station is stopped: listed, so the user sees why nothing is found
+		return Network{Key: card.GUID + "|lab", Card: card.GUID, CardName: card.Name, Kind: card.Kind,
+			State: NetworkEmpty, Note: "No IEDs running on the lab network: press Run"}, true
 	}
-	words := strconv.Itoa(len(list)) + " IED addresses"
+	words := strconv.Itoa(len(list)) + " IEDs running"
 	if len(list) == 1 {
 		words = format(list[0])
 	}

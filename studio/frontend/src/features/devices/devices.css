@@ -11,7 +11,9 @@
 .device-detail { min-width: 0; }
 .detail-head.compact { align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 10px 16px; }
 .detail-head.compact h2 { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
-.detail-head-files { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.detail-head-files { display: inline-flex; align-items: center; gap: 6px; }
+.detail-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px 10px;
+  margin-left: auto; }
 .role-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0; padding: 6px 16px; border-bottom: var(--line) solid var(--border); }
 .link-button { background: none; border: 0; padding: 0; min-height: 0; color: var(--primary); text-decoration: underline; cursor: pointer; }
 .detail-facts { white-space: nowrap; }
@@ -65,3 +67,10 @@
 .reimport-pick { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0; cursor: pointer; }
 .reimport-lost { max-height: calc(30vh / var(--fit, 1)); overflow-y: auto; margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .reimport-lost code, .reimport-lost span { overflow-wrap: anywhere; }
+/* One width for Run this IED / Stop this IED / Connect / Disconnect, and an empty place for Skip,
+   so the header row never reflows when the role or run state changes (change 0247). */
+.steady-label { display: inline-grid; }
+.steady-label > span { grid-area: 1 / 1; text-align: center; }
+.steady-label > .steady-label-size { visibility: hidden; }
+.run-one-slot { visibility: hidden; }
+

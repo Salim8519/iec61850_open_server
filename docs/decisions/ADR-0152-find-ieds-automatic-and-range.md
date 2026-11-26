@@ -68,3 +68,11 @@ make it faster and accurate, and do not stress CPU or RAM.
   address order the moment it answers and identified at once through one studio_live, started
   only when a device answers. Progress pushes are limited to four a second.
 
+## Amendment 2 (change 0248, 2026-11-26)
+
+Owner: "never do something without asking me"; "just make user select any interface and click
+search". The Automatic mode (point 2), Include and new-network scans are withdrawn. Find IEDs lists
+every network of every card, the ScadaBench Lab IEDs and This PC, plus "Type addresses…"; nothing
+is scanned until Search, which reads the cards from Windows at that moment. The engine picks the
+first choice. Card binding, typed addresses, speed (amendment 1) and the classic scan are unchanged.
+

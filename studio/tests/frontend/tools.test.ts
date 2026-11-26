@@ -39,19 +39,23 @@ test('an open tool always offers the way back to the list', () => {
   assert.match(read('features/tools/ToolsPage.tsx'), /onClick=\{\(\) => openTool\(null\)\}/);
 });
 
-test('find IEDs shows what each network went through, in plain words', async () => {
-  const { agoText, FIND_MODE_COPY } = await import('../../frontend/src/copy/find.ts');
-  assert.equal(agoText(1000, 1030), 'just now');
-  assert.equal(agoText(1000, 1000 + 125), '2 min ago');
-  assert.equal(agoText(null), '');
-  assert.equal(FIND_MODE_COPY.networksButton(2, 4347), 'Networks: 2 · 4,347 addresses');
-  assert.equal(FIND_MODE_COPY.checked('2 min ago', 1), '1 found · 2 min ago');
-  assert.equal(FIND_MODE_COPY.checking(1152, 4093), 'Checking 28%');
+test('find IEDs: choose a network card and press Search; nothing scans by itself', async () => {
+  const { FIND_MODE_COPY } = await import('../../frontend/src/copy/find.ts');
+  const wifi = { card_name: 'Wi-Fi', range: '172.20.0.0/20', count: 4094, state: 'scan', kind: 'wifi' };
+  assert.equal(FIND_MODE_COPY.networkOption(wifi), 'Wi-Fi · 172.20.0.0/20 (4,094 addresses)');
+  assert.equal(FIND_MODE_COPY.networkOption({ ...wifi, card_name: 'ScadaBench Lab', range: '14 IEDs running', kind: 'virtual_lab' }),
+    'ScadaBench Lab · 14 IEDs running');
+  assert.equal(FIND_MODE_COPY.networkOption({ ...wifi, card_name: 'ScadaBench Lab', state: 'empty', kind: 'virtual_lab' }),
+    'ScadaBench Lab · no IEDs running (press Run)');
+  assert.equal(FIND_MODE_COPY.networkOption({ ...wifi, card_name: 'Ethernet', range: '172.26.0.0/24', state: 'down' }),
+    'Ethernet · 172.26.0.0/24 · not connected');
   assert.equal(FIND_MODE_COPY.willCheck(4, 'Ethernet', '172.26.0.251'), 'Will check 4 addresses from Ethernet (172.26.0.251).');
   assert.equal(FIND_MODE_COPY.willCheck(1, 'Specific range', ''), 'Will check 1 address. Windows chooses the card.');
-  const page = read('features/tools/find/FindTool.tsx') + read('features/tools/find/AutoNetworks.tsx');
-  assert.doesNotMatch(page, /kind === 'ethernet'|'wifi'/, 'the engine decides which cards are scanned by themselves');
-  assert.match(page, /PanelPopover/, 'the networks open from one toolbar button, not a panel above the results');
+  const page = read('features/tools/find/FindTool.tsx') + read('features/tools/find/useFindScan.ts');
+  assert.doesNotMatch(page, /findApi\.(auto|include|mode)|new_only/, 'no automatic scan, no Include, no mode');
+  assert.match(page, /findApi\.search\(choice/, 'a scan starts only from the Search button with the chosen network');
+  assert.match(page, /networks\.chosen/, 'the engine decides the first choice');
+  assert.doesNotMatch(page, /kind === 'ethernet'|'wifi'/, 'the page never decides which card to use');
   assert.match(read('features/tools/find/FindResults.tsx'), /FullViewButton/, 'the results have Full view like the other lists');
 });
 

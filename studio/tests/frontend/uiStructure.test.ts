@@ -27,7 +27,7 @@ const contrast = (a: string, b: string) => {
 };
 
 test('sidebar has exactly five places', () => {
-  assert.deepEqual(PLACES.map(item => item.id), ['devices', 'diagram', 'test', 'tools', 'settings']);
+  assert.deepEqual(PLACES.map(item => item.id), ['devices', 'diagram', 'tools', 'test', 'settings']);
   assert.ok(PLACES.every(item => item.subtitle.length > 20));
 });
 

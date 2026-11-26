@@ -17,7 +17,7 @@ func testCards() []Card {
 }
 
 func TestNetworksScanPhysicalCardsAndEveryNetworkOfACard(t *testing.T) {
-	networks := Networks(testCards(), nil)
+	networks := Networks(testCards())
 	var got []string
 	for _, network := range networks {
 		got = append(got, network.CardName+" "+network.Range+" "+network.State)
@@ -26,8 +26,9 @@ func TestNetworksScanPhysicalCardsAndEveryNetworkOfACard(t *testing.T) {
 		"Ethernet 172.26.0.0/24 scan",        // two addresses in one /24 count once
 		"Ethernet 192.168.235.0/24 scan",     // a card on two networks: both scanned
 		"Wi-Fi 172.20.0.0/20 scan",           // a /16 narrowed to the /20 around this PC
-		"VMware VMnet1 192.168.240.0/24 off", // virtual: needs Include
-		"USB Ethernet 10.0.0.0/24 down",      // not connected: listed, not scanned
+		"VMware VMnet1 192.168.240.0/24 scan", // virtual: listed, the user may choose it
+		"ScadaBench Lab  empty",              // stopped station: listed, says press Run
+		"USB Ethernet 10.0.0.0/24 down",      // not connected: listed, refused with a reason
 		"This PC: simulated IEDs 127.50.0.0/24 scan",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
@@ -36,17 +37,13 @@ func TestNetworksScanPhysicalCardsAndEveryNetworkOfACard(t *testing.T) {
 	if networks[2].Count != 4094 || !strings.Contains(networks[2].Note, "/16") {
 		t.Fatalf("a /20 has 4094 hosts, this PC's own address included: %d %q", networks[2].Count, networks[2].Note)
 	}
-	included := Networks(testCards(), map[string]bool{"vm": true})
-	if included[3].State != NetworkScan {
-		t.Fatal("an included virtual card is scanned")
-	}
-	if groups := GroupsOf(networks); len(groups) != 4 || groups[2].Local != "172.20.9.238" {
+	if groups := GroupsOf(networks); len(groups) != 5 || groups[2].Local != "172.20.9.238" {
 		t.Fatalf("groups %v", groups)
 	}
 }
 
 func TestHostsStartNearThisPC(t *testing.T) {
-	wifi := Networks(testCards(), nil)[2]
+	wifi := Networks(testCards())[2]
 	hosts := wifi.Hosts()
 	if len(hosts) != 4094 || hosts[0] != "172.20.9.0" || hosts[238] != "172.20.9.238" || hosts[255] != "172.20.9.255" {
 		t.Fatalf("the /24 around this PC comes first, its own address too: %v ... %v", hosts[:3], hosts[250:258])
@@ -54,7 +51,7 @@ func TestHostsStartNearThisPC(t *testing.T) {
 	if hosts[256] != "172.20.0.1" || hosts[len(hosts)-1] != "172.20.15.254" {
 		t.Fatalf("then the rest in order: %v %v", hosts[256], hosts[len(hosts)-1])
 	}
-	local := Networks(nil, nil)[0].Hosts()
+	local := Networks(nil)[0].Hosts()
 	if len(local) != 254 || local[0] != "127.50.0.1" {
 		t.Fatalf("this PC %v", local[:2])
 	}
@@ -102,13 +99,13 @@ func TestLocalForPicksTheCardAddressOnTheTargetNetwork(t *testing.T) {
 }
 
 // The ScadaBench Lab card holds one /32 per simulated IED (measured on the owner's PC): it is
-// scanned by itself and its own addresses are exactly the addresses probed (change 0246).
+// listed with how many IEDs run and its own addresses are exactly the addresses probed (0246, 0248).
 func TestLabCardScansItsIedAddresses(t *testing.T) {
 	lab := Card{GUID: "lab", Name: "ScadaBench Lab", Kind: LabKind, Status: "Up", Addresses: []CardAddress{
 		{"192.168.235.46", 32}, {"192.168.235.47", 32}, {"172.26.0.38", 32}, {"192.168.235.46", 32}, {"169.254.1.2", 16}}}
-	networks := Networks([]Card{lab}, nil)
-	if len(networks) != 2 || networks[0].State != NetworkScan || networks[0].Optional || networks[0].Count != 3 ||
-		networks[0].Range != "3 IED addresses" {
+	networks := Networks([]Card{lab})
+	if len(networks) != 2 || networks[0].State != NetworkScan || networks[0].Count != 3 ||
+		networks[0].Range != "3 IEDs running" {
 		t.Fatalf("lab network %+v", networks[0])
 	}
 	if hosts := networks[0].Hosts(); strings.Join(hosts, " ") != "192.168.235.46 192.168.235.47 172.26.0.38" {
@@ -118,12 +115,20 @@ func TestLabCardScansItsIedAddresses(t *testing.T) {
 		t.Fatalf("lab probes leave from the address Windows chooses: %q", groups[0].Local)
 	}
 	lab.Status = "Disconnected"
-	if Networks([]Card{lab}, nil)[0].State != NetworkDown {
+	if Networks([]Card{lab})[0].State != NetworkDown {
 		t.Fatal("a lab card that is down is listed, not scanned")
 	}
+	lab.Status = "Up"
+	if Networks([]Card{lab})[0].Key != "lab|lab" {
+		t.Fatal("the lab key stays the same whatever IEDs run, so the choice is remembered")
+	}
 	lab.Addresses = []CardAddress{{"169.254.1.2", 16}}
-	if networks := Networks([]Card{lab}, nil); len(networks) != 1 {
-		t.Fatalf("a lab card without IED addresses adds no network: %v", networks)
+	idle := Networks([]Card{lab})
+	if len(idle) != 2 || idle[0].State != NetworkEmpty || idle[0].Count != 0 || !strings.Contains(idle[0].Note, "press Run") {
+		t.Fatalf("a stopped station's lab card is listed and says why it is empty: %+v", idle[0])
+	}
+	if groups := GroupsOf(idle); len(groups) != 1 {
+		t.Fatal("an empty lab card is not scanned")
 	}
 }
 

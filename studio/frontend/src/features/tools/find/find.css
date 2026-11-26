@@ -5,24 +5,14 @@
 .find-form select { min-width: 240px; max-width: 360px; }
 .find-form input { width: 190px; }
 .find-form .find-port input { width: 80px; }
+.find-form .find-network select { max-width: none; } /* the full card name and network, never cut */
 .find-form .info-tip-button, .find-form > .help-tip { align-self: center; }
 .find-preview { align-self: center; font-weight: 600; font-size: 14px; color: var(--text-2); white-space: nowrap; }
 .find-error { font-size: 14px; }
 .find-progress { height: 4px; background: var(--hover); margin: 0 -16px; overflow: hidden; }
 .find-progress.idle { background: transparent; }
 .find-progress span { display: block; height: 100%; background: var(--accent); transition: width 0.2s; }
-/* Automatic (ADR-0152): the networks open from one toolbar button as a narrow list, one line per card
-   and one per checked network. State is always written, not only coloured; unplugged cards are faint. */
-.find-nets { display: grid; gap: 2px; width: 400px; font-size: 13px; }
-.find-nets-note { margin: 0 0 6px; }
-.find-nets-card { padding: 5px 0; border-top: var(--line) solid var(--border); }
-.find-nets-card.down { color: var(--text-3); }
-.find-nets-head { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
-.find-nets-head strong { overflow-wrap: anywhere; }
-.find-nets-line { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0 0 12px; }
-.find-nets-state { font-weight: 600; color: var(--text-2); white-space: nowrap; }
-.find-include { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-/* Specific range: its fields sit in the toolbar row; the preview follows the button. */
+/* Type addresses: its fields sit in the toolbar row; the preview follows the button. */
 .find-range { display: contents; }
 .find-form .find-range-text input { width: 300px; }
 .find-form .find-range select { min-width: 200px; max-width: 300px; }

@@ -5,7 +5,7 @@ export const RELEASES_030: Release[] = [
   { version: '0.1.38', title: 'Depth you can see, and what is new at a glance', notes: [
     'Changed: ScadaBench has depth. Panels sit raised and values you only read sit in sunken boxes; buttons lift when you point at them, and buttons that send a command to a device have a double border.',
     'New: Two-way button in SLD › Add, for any two-state control such as Local / Remote, Auto / Manual or In / Out. Its state comes from two single points or one double point, and each half sends its own command. Pick ready words or type your own.',
-    'New: Find IEDs checks your networks by itself as soon as you open it, or only the addresses you type. You choose the network card it uses, and IED Explorer keeps that card.',
+    'Improved: Find IEDs is faster and finds the IEDs running on the ScadaBench Lab network. Choose a network card, or type addresses, then press Search; it never scans by itself.',
     'Changed: Re-import CID is at the top of each device, next to Delete.',
     'New: after an update, a short "What\'s new" window lists the changes in this version. Help › What\'s new opens it again.',
   ] },
