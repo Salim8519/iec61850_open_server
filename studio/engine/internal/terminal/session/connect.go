@@ -42,6 +42,7 @@ func (s *Session) Connect() (uint32, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.stopRetryLocked()
+	s.stopWaitLocked()
 	s.retries = 0
 	return s.connectLocked(false)
 }
@@ -68,7 +69,7 @@ func (s *Session) connectLocked(auto bool) (uint32, error) {
 }
 
 // Disconnect ends the current connection as the user's choice, and stops a waiting automatic
-// reconnect.
+// reconnect or a wait for an unplugged device.
 func (s *Session) Disconnect() {
 	s.mu.Lock()
 	c := s.conn
@@ -76,6 +77,9 @@ func (s *Session) Disconnect() {
 		s.stopRetryLocked()
 		s.version++
 		s.wakeLocked()
+	}
+	if s.stopWaitLocked() && s.state == Waiting {
+		s.setStateLocked(Closed, User, Words(User, s.spec.Address, ""))
 	}
 	s.mu.Unlock()
 	if c != nil {
@@ -149,7 +153,7 @@ func (s *Session) end(c *connection, why *EndError) {
 	close(c.done)
 	s.credit.Broadcast()
 	transport := c.transport
-	if s.conn == c {
+	if s.conn == c && !s.waitLocked(why) {
 		state := Closed
 		if failed(why.Reason) {
 			state = Failed

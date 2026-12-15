@@ -59,6 +59,7 @@
 .terminal-tab.active { background: #0B0F14; color: #FFFFFF; border-color: #8FB4FF; box-shadow: inset 0 2px 0 #8FB4FF; }
 .terminal-tab[data-state="connecting"] { border-style: dotted; }
 .terminal-tab[data-state="closed"] { border-style: dashed; }
+.terminal-tab[data-state="waiting"] { border-style: dotted; border-width: 2px; border-color: #FFD27A; }
 .terminal-tab[data-state="failed"] { border-style: double; border-width: 3px; border-color: #FF9B9B; }
 .terminal-tab-pick { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 32px; padding: 0 4px 0 10px;
   border: none; background: transparent; color: inherit; box-shadow: none; }
@@ -71,6 +72,7 @@
 .terminal-state-symbol { width: 1em; text-align: center; }
 .terminal-tab[data-state="connected"] .terminal-state-symbol { color: #8EF0A8; }
 .terminal-tab[data-state="failed"] .terminal-state-symbol { color: #FFA8A8; }
+.terminal-tab[data-state="waiting"] .terminal-state-symbol { color: #FFD27A; }
 
 .terminal-stack { position: relative; flex: 1 1 0; min-height: 0; }
 .terminal-view { position: absolute; inset: 0; visibility: hidden; }
@@ -102,6 +104,7 @@
 .terminal-state[data-state="connecting"] { border-style: dotted; }
 .terminal-state[data-state="connected"] { border-color: var(--success); color: var(--success); }
 .terminal-state[data-state="closed"] { border-style: dashed; }
+.terminal-state[data-state="waiting"] { border-style: dotted; border-width: 2px; border-color: var(--warning-text); color: var(--warning-text); }
 .terminal-state[data-state="failed"] { border-style: double; border-width: 3px; border-color: var(--error); color: var(--error); }
 .terminal-status .terminal-address { color: var(--text); font-size: 12.5px; }
 .terminal-reason { color: var(--text-2); overflow-wrap: anywhere; }
@@ -128,6 +131,8 @@
 .terminal-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
 .terminal-field { display: grid; gap: 4px; font-weight: 600; }
 .terminal-field.wide { grid-column: 1 / -1; }
+.terminal-port-pick { display: flex; gap: 6px; align-items: center; }
+.terminal-port-pick input { flex: 1; min-width: 0; }
 /* Questions while connecting (host key, password) */
 .terminal-ask { display: grid; gap: 10px; }
 .terminal-ask p { margin: 0; }

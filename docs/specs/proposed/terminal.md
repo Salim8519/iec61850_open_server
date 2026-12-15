@@ -138,6 +138,12 @@ default; local echo "auto" follows the device's ECHO option. The Telnet decoder 
 decoder were fuzzed 10 minutes each. Not yet run against a real device or on Windows; PuTTY's
 local line editing is not built.
 
+Serial (change 0256): TERM-25 and TERM-44 have their named tests in place and passing (a fake
+port for every setting, Break, the busy port and the adapter back under another COM name; the
+real library on a Linux pseudo-terminal for bytes and line). The unplugged state is called
+Waiting. Flow control is none or XON/XOFF; RTS/CTS is not offered, since the port library cannot
+set it. Not yet run with a real adapter or on Windows.
+
 ## Reserved rule IDs
 
 | Prefix | Rules |

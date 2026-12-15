@@ -57,7 +57,7 @@ func TestBadSessionsAreAnsweredInWords(t *testing.T) {
 	s := newStudio(t)
 	cases := map[string]string{
 		`{"protocol": "tcp", "host": "10.0.0.1"}`:                "Port must be",
-		`{"protocol": "serial"}`:                                 "Serial sessions are not available in this build yet",
+		`{"protocol": "serial", "serial_port": "COM3"}`:          "Serial sessions are not available in this build yet",
 		`{"protocol": "ssh", "host": "10.0.0.1", "auth": "key"}`: "Choose the private key file",
 		`{"protocol": "tcp", "host": "a b", "port": 1}`:          "is not an address",
 		`"just text"`: `Send {"session"`,

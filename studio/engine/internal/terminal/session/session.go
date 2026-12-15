@@ -64,6 +64,8 @@ type Spec struct {
 	// AutoReconnect reconnects after a lost connection, after a countdown the page shows
 	// (TERM-24); off by default.
 	AutoReconnect bool
+	// Waiter, when set, waits for an unplugged device (PortGone) and reconnects (TERM-25).
+	Waiter Waiter
 }
 
 // Options bound a session; zero fields take the documented defaults.
@@ -139,6 +141,8 @@ type Session struct {
 	retryTimer *time.Timer // the waiting automatic reconnect, or nil
 	retryGen   uint64      // grows when a countdown starts or stops
 	retryAt    time.Time
+	waitCancel context.CancelFunc // ends the wait for an unplugged device, or nil
+	waitGen    uint64             // grows when a wait starts or stops
 	closed     bool
 	work       sync.WaitGroup
 }
@@ -236,6 +240,7 @@ func (s *Session) Close(wait time.Duration) bool {
 	s.mu.Lock()
 	s.closed = true
 	s.stopRetryLocked()
+	s.stopWaitLocked()
 	c, sink := s.conn, s.sink
 	s.mu.Unlock()
 	if c != nil {

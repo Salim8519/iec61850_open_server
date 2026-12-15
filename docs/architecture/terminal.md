@@ -99,7 +99,9 @@ no base64, no per-keystroke JSON.
 
 ## Session states
 
-`Connecting → Connected → Closed | Failed`, plus `WaitingForPort` (serial unplugged). While
+`Connecting → Connected → Closed | Failed`, plus `Waiting` (STATE `waiting`, serial unplugged:
+the session's `Waiter` watches the port list and reconnects when the same adapter is back;
+Disconnect stops it, `session/waiting.go`). While
 connecting, a question may be open (STATE `ask`: `hostkey_new`, `hostkey_changed` or `secret`
 with its prompts); the page answers with CONTROL `{"op": "answer", "id", "choice", "answers",
 "remember"}` and the connect limit is paused until then (`session/ask.go`). A session with
@@ -137,7 +139,7 @@ editing for raw and Telnet is not built.
 | --- | --- | --- |
 | `terminal/ssh` | `x/crypto/ssh` | Password, keyboard-interactive and key file sign-in; PTY request with `TERM`, size, erase key and UTF-8 mode; `window-change`; RFC 4335 break; keep-alive `keepalive@openssh.com` 30 s x 3; agent off; host keys via `knownhosts` file in app data, asking for the trusted key type; modern algorithms only unless the session allows old ones; agreed algorithms read from the server's clear KEXINIT for the status bar. No `.ppk` reader yet |
 | `terminal/telnet` | own codec | RFC 854/855/857/858/1091/1073/856 with RFC 1143 states (no loops); asks WILL NAWS, WILL TTYPE, DO ECHO, WILL/DO SGA (Active at once, Passive after the device's first negotiation), accepts BINARY both ways, refuses the rest; IAC doubled both ways; CR alone sent as CR NUL unless binary, CR NUL read as CR; TTYPE answered with the session's type; NAWS on agreement and resize; IAC BRK; optional IAC NOP keep-alive. Reads never wait for a write: answers and NOPs go from their own goroutine. DM/Synch, NEW-ENVIRON and LINEMODE are not used |
-| `terminal/serial` | `go.bug.st/serial` | Line settings, DTR/RTS, Break, port list with USB VID/PID/serial number, unplug detection and same-adapter reopen |
+| `terminal/serial` | `go.bug.st/serial` v1.6.4 | Line settings and DTR/RTS on open, Break 400 ms, XON/XOFF done by ScadaBench (the library cannot set RTS/CTS, so it is not offered), plain words for a busy or missing port, port list with USB VID/PID/serial number (`GET /terminal/ports`), unplug seen as the port gone, then a `Waiter` polling the list each second reopens the same adapter (USB serial number, else port name) without sending |
 | `terminal/rawtcp` | `net` | Bytes unchanged |
 | `terminal/dial` | `net.Dialer` | Binds the chosen card address (ADR-0123, like the SCADA master), 10 s timeout, TCP keep-alive 15 s, `TCP_NODELAY` |
 
@@ -162,8 +164,8 @@ Project key `terminal`, Go engine only (as `snmp`, ADR-0092): kept by `project/s
 
 Telnet sessions add `telnet_mode` (`active` default, `passive`) and `keepalive_s` (seconds
 between NOPs, 0 for none, at most 3600); SSH's keep-alive is fixed at 30 s. Serial sessions use
-`port`, `usb_serial`, `baud`, `data_bits`, `parity`, `stop_bits`, `flow`, `dtr`, `rts` instead of
-host fields. Unknown fields are kept as written. No secret field exists;
+`serial_port`, `usb_serial`, `baud`, `data_bits`, `parity`, `stop_bits`, `flow` (`none`,
+`xonxoff`), `dtr`, `rts` (`on`, `off`) instead of host fields. Unknown fields are kept as written. No secret field exists;
 the validator rejects any key named like a secret.
 
 Edits are one item at a time (`POST/PUT/DELETE /api/v1/terminal/saved/sessions/{id}` and

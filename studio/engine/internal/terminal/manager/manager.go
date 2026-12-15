@@ -35,9 +35,14 @@ var (
 // no entry is not available in this build.
 type Dialers map[string]func(saved.Session) session.DialFunc
 
+// Waiters make the waiter for an unplugged device of a checked session, by protocol (serial,
+// TERM-25); a protocol with none ends when its device goes.
+type Waiters map[string]func(saved.Session) session.Waiter
+
 // Manager is the tab table.
 type Manager struct {
 	dialers Dialers
+	waiters Waiters
 	options session.Options
 	now     func() time.Time
 
@@ -60,6 +65,12 @@ func New(dialers Dialers, options session.Options) *Manager {
 	}
 	return &Manager{dialers: dialers, options: options, now: time.Now, tabs: map[string]*session.Session{},
 		tokens: map[string]grant{}}
+}
+
+// WithWaiters sets the waiters; call it before the first Open.
+func (m *Manager) WithWaiters(waiters Waiters) *Manager {
+	m.waiters = waiters
+	return m
 }
 
 // Opened is a new tab: its id, the token for its socket and its first connection's epoch.
@@ -92,7 +103,11 @@ func (m *Manager) Open(spec saved.Session) (Opened, error) {
 		return Opened{}, ErrTooManyTab
 	}
 	id := "t" + random(6)
-	tab := session.New(id, session.Spec{Name: checked.Name, Protocol: checked.Protocol, Address: checked.Address(),
+	var waiter session.Waiter
+	if makeWaiter := m.waiters[checked.Protocol]; makeWaiter != nil {
+		waiter = makeWaiter(checked)
+	}
+	tab := session.New(id, session.Spec{Waiter: waiter, Name: checked.Name, Protocol: checked.Protocol, Address: checked.Address(),
 		Keys: checked.Keys(), EchoFollowsDevice: checked.EchoFollowsDevice(), Dial: dialer(checked),
 		AutoReconnect: checked.AutoReconnect}, m.options)
 	m.tabs[id] = tab

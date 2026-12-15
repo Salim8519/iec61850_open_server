@@ -10,8 +10,17 @@ export const PROTOCOLS: { id: Protocol; name: string; badge: string; port?: numb
 
 export const protocolBadge = (protocol: string) => PROTOCOLS.find(item => item.id === protocol)?.badge ?? protocol.toUpperCase();
 
-/** The address a session shows everywhere (TERM-05): user@host:port, host:port. */
-export function sessionAddress(session: { protocol: string; host?: string; port?: number; user?: string }) {
+type Addressed = { protocol: string; host?: string; port?: number; user?: string; serial_port?: string; baud?: number;
+  data_bits?: number; parity?: string; stop_bits?: string };
+
+/** A serial line as shown: "COM3 · 9600 8N1" (the engine's saved.SerialLine.Label). */
+export const serialLabel = (line: Addressed) => line.serial_port
+  ? `${line.serial_port} · ${line.baud || 9600} ${line.data_bits || 8}${(line.parity || 'none')[0].toUpperCase()}${line.stop_bits || '1'}`
+  : '';
+
+/** The address a session shows everywhere (TERM-05): user@host:port, host:port, COM3 · 9600 8N1. */
+export function sessionAddress(session: Addressed) {
+  if (session.protocol === 'serial') return serialLabel(session);
   const host = session.host?.includes(':') ? `[${session.host}]` : session.host ?? '';
   const port = session.port ?? PROTOCOLS.find(item => item.id === session.protocol)?.port;
   const address = port ? `${host}:${port}` : host;
@@ -24,6 +33,7 @@ export const STATE_WORDS: Record<string, { words: string; symbol: string }> = {
   connected: { words: 'Connected', symbol: '●' },
   closed: { words: 'Closed', symbol: '○' },
   failed: { words: 'Failed', symbol: '✕' },
+  waiting: { words: 'Waiting', symbol: '⧖' },
 };
 
 /** What the page prints in the terminal when input was not sent (TERM-31). */
@@ -123,4 +133,23 @@ export const ASK_COPY = {
   show: 'Show', hide: 'Hide',
   weak: 'Weak encryption',
   weakHint: 'This connection uses an old algorithm allowed by the session. Others on the network may be able to read it.',
+};
+
+/** Serial port and line words (TERM-44, TERM-25). */
+export const SERIAL_COPY = {
+  port: 'Serial port', refresh: 'Look for ports again',
+  noPorts: 'No serial ports found. Plug in the adapter and look again, or type the port name.',
+  adapter: (product: string, serial?: string) => serial
+    ? `${product} · serial number ${serial}: found again by this number if Windows gives it another COM port`
+    : `${product}: no USB serial number, so it is found again by its port name`,
+  typed: 'Not in the list now: ScadaBench opens it by this name.',
+  baud: 'Speed (baud)', dataBits: 'Data bits', parity: 'Parity', stopBits: 'Stop bits', flow: 'Flow control',
+  dtr: 'DTR', rts: 'RTS',
+  bauds: [300, 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600],
+  dataBitsChoices: [['8', '8'], ['7', '7'], ['6', '6'], ['5', '5']] as [string, string][],
+  parityChoices: [['none', 'None'], ['odd', 'Odd'], ['even', 'Even'], ['mark', 'Mark'], ['space', 'Space']] as [string, string][],
+  stopBitsChoices: [['1', '1'], ['1.5', '1.5'], ['2', '2']] as [string, string][],
+  flowChoices: [['none', 'None (usual)'], ['xonxoff', 'XON/XOFF']] as [string, string][],
+  levelChoices: [['on', 'On (usual)'], ['off', 'Off']] as [string, string][],
+  stopWaiting: 'Stop waiting',
 };

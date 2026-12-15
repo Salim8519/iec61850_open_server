@@ -16,7 +16,7 @@ export type Question = {
 /** A tab as the engine reports it (STATE frames and GET /terminal/tabs). */
 export type TabInfo = {
   id: string; name: string; protocol: string; address: string;
-  state: 'connecting' | 'connected' | 'closed' | 'failed'; reason: string; words: string;
+  state: 'connecting' | 'connected' | 'closed' | 'failed' | 'waiting'; reason: string; words: string;
   epoch: number; seq?: number; view_only: boolean; attached: boolean;
   ask?: Question | null; detail?: { text: string; weak: boolean };
   retry_at?: number;  // Unix ms of the automatic reconnect counting down

@@ -3,8 +3,12 @@ import type { Folder, Protocol, SavedSession, SessionFields } from '../../../api
 import { DIALOG_COPY, PROTOCOLS, sessionAddress } from '../../../copy/terminal';
 import { Disclosure } from '../../../ui/Disclosure';
 import { PopupDialog } from '../../../ui/PopupDialog';
+import { SerialFields } from './SerialFields';
 
 type Draft = SessionFields & { portText: string };
+
+const SERIAL_KEYS = ['serial_port', 'usb_serial', 'baud', 'data_bits', 'parity', 'stop_bits', 'flow', 'dtr', 'rts'];
+const NETWORK_KEYS = ['host', 'port', 'user', 'card'];
 
 const draftOf = (session: SessionFields | null, folder: string): Draft => ({
   protocol: 'ssh', folder, ...session, portText: session?.port ? String(session.port) : '',
@@ -20,6 +24,7 @@ export function fieldsOf(draft: Draft): SessionFields {
   if (port === '') delete fields.port; else fields.port = /^\d+$/.test(port) ? Number(port) : port as unknown as number;
   if (!fields.folder) delete fields.folder;
   if (!fields.id) delete fields.id;
+  for (const key of fields.protocol === 'serial' ? NETWORK_KEYS : SERIAL_KEYS) delete fields[key]; // the other kind's fields
   return fields;
 }
 
@@ -35,6 +40,7 @@ export function SessionDialog({ initial, editing, folders, folder, built, save, 
   const [note, setNote] = useState('');
   const ssh = draft.protocol === 'ssh';
   const telnet = draft.protocol === 'telnet';
+  const serial = draft.protocol === 'serial';
   const set = (changes: Partial<Draft>) => { setDraft(current => ({ ...current, ...changes })); setError(''); };
   const protocol = PROTOCOLS.find(item => item.id === draft.protocol)!;
   const ready = built.includes(draft.protocol);
@@ -63,12 +69,13 @@ export function SessionDialog({ initial, editing, folders, folder, built, save, 
         </label>)}
       </fieldset>
       <div className="terminal-fields">
-        <label className="terminal-field wide"><span>{DIALOG_COPY.host}</span>
-          <input autoFocus data-autofocus className="mono" value={draft.host ?? ''} placeholder={DIALOG_COPY.hostHint}
-            onChange={event => set({ host: event.target.value })} spellCheck={false} /></label>
-        <label className="terminal-field"><span>{DIALOG_COPY.port}</span>
-          <input className="mono" inputMode="numeric" value={draft.portText} placeholder={protocol.port ? String(protocol.port) : ''}
-            onChange={event => set({ portText: event.target.value })} /></label>
+        {serial ? <SerialFields key="serial" draft={draft} set={set} /> : <>
+          <label className="terminal-field wide"><span>{DIALOG_COPY.host}</span>
+            <input autoFocus data-autofocus className="mono" value={draft.host ?? ''} placeholder={DIALOG_COPY.hostHint}
+              onChange={event => set({ host: event.target.value })} spellCheck={false} /></label>
+          <label className="terminal-field"><span>{DIALOG_COPY.port}</span>
+            <input className="mono" inputMode="numeric" value={draft.portText} placeholder={protocol.port ? String(protocol.port) : ''}
+              onChange={event => set({ portText: event.target.value })} /></label></>}
         {ssh && <label className="terminal-field"><span>{DIALOG_COPY.user}</span>
           <input className="mono" value={draft.user ?? ''} autoComplete="off" spellCheck={false}
             onChange={event => set({ user: event.target.value })} /></label>}
@@ -94,9 +101,9 @@ export function SessionDialog({ initial, editing, folders, folder, built, save, 
       {note && <p className="small" role="status">{note}</p>}
       <Disclosure title={DIALOG_COPY.more}>
         <div className="terminal-fields">
-          <label className="terminal-field"><span>{DIALOG_COPY.card}</span>
+          {!serial && <label className="terminal-field"><span>{DIALOG_COPY.card}</span>
             <input className="mono" value={draft.card ?? ''} title={DIALOG_COPY.cardHint} placeholder="Automatic"
-              onChange={event => set({ card: event.target.value })} /></label>
+              onChange={event => set({ card: event.target.value })} /></label>}
           <label className="terminal-field"><span>{DIALOG_COPY.term}</span>
             <input className="mono" value={draft.term ?? ''} placeholder="xterm-256color"
               onChange={event => set({ term: event.target.value })} /></label>

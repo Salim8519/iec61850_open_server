@@ -12,6 +12,8 @@ export type SessionFields = {
   card?: string; term?: string; enter?: string; backspace?: string; echo?: string; encoding?: string;
   auto_reconnect?: boolean; auth?: 'password' | 'key'; key_file?: string; legacy_algorithms?: boolean;
   telnet_mode?: 'active' | 'passive'; keepalive_s?: number;
+  serial_port?: string; usb_serial?: string; baud?: number; data_bits?: number; parity?: string; stop_bits?: string;
+  flow?: string; dtr?: string; rts?: string;
   [key: string]: unknown;
 };
 
@@ -20,6 +22,8 @@ export type Folder = { id: string; name: string };
 /** remember: this PC can keep passwords (Windows Credential Manager). */
 export type SavedList = { project: string; folders: Folder[]; sessions: SavedSession[]; remember?: boolean };
 export type Opened = { tab: TabInfo; token: string };
+/** A serial port of this PC (TERM-44); USB adapters carry their names and serial number. */
+export type SerialPortInfo = { name: string; usb: boolean; vid?: string; pid?: string; serial_number?: string; product?: string };
 
 /** True when the engine serves the Terminal (the Go engine); never throws. A raw fetch, so the
  *  Python engine's 404 does not show the "restart ScadaBench" text. */
@@ -45,6 +49,7 @@ export const terminalApi = {
   saveFolder: (name: string, id?: string) => id
     ? api<{ folder: Folder }>(`/terminal/saved/folders/${encodeURIComponent(id)}`, 'PUT', { name })
     : api<{ folder: Folder }>('/terminal/saved/folders', 'POST', { name }),
+  ports: () => api<{ ports: SerialPortInfo[]; problem?: string }>('/terminal/ports'),
   forgetSecret: (id: string) =>
     api<{ forgotten: boolean }>(`/terminal/saved/sessions/${encodeURIComponent(id)}/secret`, 'DELETE'),
   deleteFolder: (id: string) =>

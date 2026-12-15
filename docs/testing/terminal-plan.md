@@ -73,8 +73,11 @@ Status: Telnet done (change 0255): codec tables (every request and refusal, IAC 
 splits at every byte, CR NUL, CR LF and binary, NAWS on resize, Active and Passive), a real-socket
 test, an end-to-end test through the WebSocket and 10-minute fuzz runs of the Telnet and frame
 decoders. The fuzz seeds are in the tests; the generated corpus stays in the Go cache, and any
-failing input would be written to `testdata`. Serial follows. Still to do on the owner's PC: one
-relay or switch over Telnet, compared with PuTTY.
+failing input would be written to `testdata`. Serial done (change 0256): fake-port tests for
+every line setting, Break, busy port, XON/XOFF and the same adapter back under another COM name;
+the real library on a Linux pseudo-terminal pair instead of `socat` (bytes both ways, baud, stop
+bits, parity read back, far end closed). Still to do on the owner's PC: one relay or switch over
+Telnet, compared with PuTTY, and the FTDI, Prolific and CH340 adapters above.
 
 ## Phase 4: the page
 

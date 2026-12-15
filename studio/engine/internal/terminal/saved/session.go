@@ -41,6 +41,7 @@ type Session struct {
 	Legacy        bool   `json:"legacy_algorithms,omitempty"` // SSH: allow old algorithms (TERM-42)
 	TelnetMode    string `json:"telnet_mode,omitempty"`       // Telnet: active (default) or passive
 	KeepAlive     int    `json:"keepalive_s,omitempty"`       // Telnet: seconds between NOPs, 0 for none
+	SerialLine           // Serial: port and line settings (serial.go)
 
 	// SecretName is the Credential Manager entry for this session's remembered password or
 	// passphrase; set by the engine for a session saved in the open project, never stored.
@@ -63,20 +64,11 @@ func Check(s Session) (Session, error) {
 		return s, fmt.Errorf("Choose a protocol: SSH, Telnet, serial or raw TCP")
 	}
 	if s.Protocol == "serial" {
-		return s, fmt.Errorf("Serial sessions are not available in this build yet")
-	}
-	s.Host = strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(s.Host), "["), "]") // IPv6 kept bare
-	if err := checkHost(s.Host); err != nil {
+		if err := checkSerial(&s.SerialLine); err != nil {
+			return s, err
+		}
+	} else if err := checkNetwork(&s); err != nil {
 		return s, err
-	}
-	if s.Port == 0 {
-		s.Port = defaultPorts[s.Protocol]
-	}
-	if s.Port < 1 || s.Port > 65535 {
-		return s, fmt.Errorf("Port must be a number from 1 to 65535")
-	}
-	if s.Card = strings.TrimSpace(s.Card); s.Card != "" && net.ParseIP(s.Card) == nil {
-		return s, fmt.Errorf("Connect from must be an address of this PC, not %q", s.Card)
 	}
 	if err := checkText("User name", s.User, 100); err != nil {
 		return s, err
@@ -109,8 +101,30 @@ func Check(s Session) (Session, error) {
 	return s, checkText("Name", s.Name, 100)
 }
 
-// Address is the session as shown: "admin@10.0.0.2:22", "10.0.0.1:23", "[fe80::1]:22".
+// checkNetwork fills and checks the address of a network session.
+func checkNetwork(s *Session) error {
+	s.Host = strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(s.Host), "["), "]") // IPv6 kept bare
+	if err := checkHost(s.Host); err != nil {
+		return err
+	}
+	if s.Port == 0 {
+		s.Port = defaultPorts[s.Protocol]
+	}
+	if s.Port < 1 || s.Port > 65535 {
+		return fmt.Errorf("Port must be a number from 1 to 65535")
+	}
+	if s.Card = strings.TrimSpace(s.Card); s.Card != "" && net.ParseIP(s.Card) == nil {
+		return fmt.Errorf("Connect from must be an address of this PC, not %q", s.Card)
+	}
+	return nil
+}
+
+// Address is the session as shown: "admin@10.0.0.2:22", "10.0.0.1:23", "[fe80::1]:22",
+// "COM3 · 9600 8N1".
 func (s Session) Address() string {
+	if s.Protocol == "serial" {
+		return s.SerialLine.Label()
+	}
 	address := net.JoinHostPort(s.Host, strconv.Itoa(s.Port))
 	if s.User != "" && s.Protocol == "ssh" {
 		return s.User + "@" + address
@@ -118,8 +132,13 @@ func (s Session) Address() string {
 	return address
 }
 
-// Target is the host and port to connect to.
-func (s Session) Target() string { return net.JoinHostPort(s.Host, strconv.Itoa(s.Port)) }
+// Target is the host and port to connect to, or the serial port.
+func (s Session) Target() string {
+	if s.Protocol == "serial" {
+		return s.SerialPort
+	}
+	return net.JoinHostPort(s.Host, strconv.Itoa(s.Port))
+}
 
 // Keys are the session's key settings; local echo "auto" is on for raw TCP (as PuTTY's raw
 // mode) and off for SSH, where the device echoes. Telnet's "auto" follows the device's ECHO

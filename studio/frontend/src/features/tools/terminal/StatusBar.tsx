@@ -2,7 +2,7 @@ import { Copy, Eye, Maximize2, Moon, RefreshCw, Search, ShieldAlert, Sun, Unplug
 import { useEffect, useState } from 'react';
 import type { TabInfo } from '../../../api/terminalFrames';
 import type { LinkStatus } from '../../../api/terminalSocket';
-import { ASK_COPY, protocolBadge, STATE_WORDS, TERMINAL_COPY } from '../../../copy/terminal';
+import { ASK_COPY, protocolBadge, SERIAL_COPY, STATE_WORDS, TERMINAL_COPY } from '../../../copy/terminal';
 import type { ViewHandle } from './TerminalView';
 
 /** The slim bar under the terminal (TERM-03): state in words and symbol, protocol and address, the
@@ -13,7 +13,8 @@ export function StatusBar({ tab, link, view, dark, setDark, full, setFull }: {
 }) {
   if (!tab) return <div className="terminal-status"><span className="muted">{TERMINAL_COPY.noTabs}</span></div>;
   const state = STATE_WORDS[tab.state] ?? STATE_WORDS.closed;
-  const live = tab.state === 'connected' || tab.state === 'connecting';
+  const waiting = tab.state === 'waiting';
+  const live = tab.state === 'connected' || tab.state === 'connecting' || waiting;
   const breaks = tab.protocol !== 'tcp';
   const trouble = link === 'retrying' ? TERMINAL_COPY.linkRetrying : link === 'elsewhere' ? TERMINAL_COPY.linkElsewhere
     : link === 'gone' ? TERMINAL_COPY.linkGone : '';
@@ -33,7 +34,8 @@ export function StatusBar({ tab, link, view, dark, setDark, full, setFull }: {
     </span>}
     <span className="terminal-status-gap" />
     {live
-      ? <button type="button" className="terminal-action" onClick={() => view?.control({ op: 'disconnect' })}><Unplug size={14} />{TERMINAL_COPY.disconnect}</button>
+      ? <button type="button" className="terminal-action" onClick={() => view?.control({ op: 'disconnect' })}>
+        <Unplug size={14} />{waiting ? SERIAL_COPY.stopWaiting : TERMINAL_COPY.disconnect}</button>
       : <button type="button" className="terminal-action wire" disabled={link === 'gone'} onClick={() => view?.control({ op: 'reconnect' })}>
         <RefreshCw size={14} />{TERMINAL_COPY.reconnect}</button>}
     <label className="terminal-check" title={TERMINAL_COPY.viewOnlyHint}>

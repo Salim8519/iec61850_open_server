@@ -44,7 +44,7 @@ func TestBadSessionsAreRefusedInWords(t *testing.T) {
 		"Local echo":              {Protocol: "tcp", Host: "a", Port: 1, Echo: "yes"},
 		"enter must be":           {Protocol: "tcp", Host: "a", Port: 1, Enter: "\\n"},
 		"control character":       {Protocol: "ssh", Host: "a", User: "ad\x1bmin"},
-		"not available in this":   {Protocol: "serial"},
+		"Choose the serial port":  {Protocol: "serial"},
 		"longer than 100":         {Protocol: "ssh", Host: "a", Name: strings.Repeat("n", 101)},
 		"device name is too long": {Protocol: "ssh", Host: strings.Repeat("a", 254)},
 	}
@@ -87,6 +87,41 @@ func TestTelnetStartAndKeepAlive(t *testing.T) {
 	} {
 		if _, err := Check(s); err == nil || !strings.Contains(err.Error(), want) {
 			t.Fatalf("%+v: %v", s, err)
+		}
+	}
+}
+
+// TERM-44 (schema part): a serial session needs only its port; the line defaults to 9600 8N1,
+// no flow control, DTR and RTS on, and shows as "COM3 · 9600 8N1".
+func TestSerialLineDefaultsAndLabel(t *testing.T) {
+	s, err := Check(Session{Protocol: "serial", SerialLine: SerialLine{SerialPort: " COM3 "}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := SerialLine{SerialPort: "COM3", Baud: 9600, DataBits: 8, Parity: "none", StopBits: "1", Flow: "none", DTR: "on", RTS: "on"}
+	if s.SerialLine != want || s.Address() != "COM3 · 9600 8N1" || s.Name != s.Address() || s.Target() != "COM3" || s.Keys().Echo {
+		t.Fatalf("%+v %q", s.SerialLine, s.Address())
+	}
+	odd, _ := Check(Session{Protocol: "serial", SerialLine: SerialLine{SerialPort: "/dev/ttyUSB0", Baud: 115200, DataBits: 7,
+		Parity: "even", StopBits: "2"}})
+	if odd.Address() != "/dev/ttyUSB0 · 115200 7E2" {
+		t.Fatal(odd.Address())
+	}
+	document, _ := json.Marshal(s)
+	if !strings.Contains(string(document), `"serial_port":"COM3","baud":9600`) || strings.Contains(string(document), `"host"`) {
+		t.Fatalf("stored as %s", document)
+	}
+	for want, line := range map[string]SerialLine{
+		"not a serial port name": {SerialPort: "COM3; del"},
+		"Speed must be":          {SerialPort: "COM3", Baud: 10},
+		"Data bits must be":      {SerialPort: "COM3", DataBits: 9},
+		"Parity must be":         {SerialPort: "COM3", Parity: "high"},
+		"Stop bits must be":      {SerialPort: "COM3", StopBits: "3"},
+		"Flow control must be":   {SerialPort: "COM3", Flow: "rtscts"},
+		"DTR must be":            {SerialPort: "COM3", DTR: "toggle"},
+	} {
+		if _, err := Check(Session{Protocol: "serial", SerialLine: line}); err == nil || !strings.Contains(err.Error(), want) {
+			t.Fatalf("%+v: %v", line, err)
 		}
 	}
 }

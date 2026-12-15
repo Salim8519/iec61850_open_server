@@ -94,7 +94,7 @@ func newStudio(t *testing.T) *studio {
 		},
 	}, session.Options{})
 	server, err := httpapi.New(httpapi.Config{Token: launchToken, SecretKey: "secret", License: g,
-		Routes: New(tabs, project, secrets, "").Routes()})
+		Routes: New(tabs, project, secrets, "").WithPorts(testPorts).Routes()})
 	if err != nil {
 		t.Fatal(err)
 	}

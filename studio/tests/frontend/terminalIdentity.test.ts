@@ -22,10 +22,10 @@ test('every session shows protocol and address', () => {
 
 test('states differ by words, symbol and border', () => {
   const symbols = Object.values(STATE_WORDS).map(state => state.symbol);
-  assert.equal(new Set(symbols).size, 4);
-  assert.deepEqual(Object.values(STATE_WORDS).map(state => state.words), ['Connecting', 'Connected', 'Closed', 'Failed']);
+  assert.equal(new Set(symbols).size, 5);
+  assert.deepEqual(Object.values(STATE_WORDS).map(state => state.words), ['Connecting', 'Connected', 'Closed', 'Failed', 'Waiting']);
   const css = read('features/tools/terminal/terminal.css');
-  for (const [state, border] of [['connecting', 'dotted'], ['closed', 'dashed'], ['failed', 'double']]) {
+  for (const [state, border] of [['connecting', 'dotted'], ['closed', 'dashed'], ['failed', 'double'], ['waiting', 'dotted; border-width: 2px']]) {
     assert.match(css, new RegExp(`\\.terminal-tab\\[data-state="${state}"\\] \\{[^}]*border-style: ${border}`), `tab ${state}`);
     assert.match(css, new RegExp(`\\.terminal-state\\[data-state="${state}"\\] \\{[^}]*border-style: ${border}`), `status ${state}`);
   }

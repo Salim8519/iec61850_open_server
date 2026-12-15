@@ -92,3 +92,43 @@ func TestTheTabLimitAndClosing(t *testing.T) {
 		t.Fatal("opened while stopping")
 	}
 }
+
+// gone is a serial port whose adapter is already unplugged.
+type gone struct{ idle }
+
+func (gone) Read([]byte) (int, error) {
+	return 0, &session.EndError{Reason: session.PortGone, Detail: "cable unplugged"}
+}
+
+type never struct{}
+
+func (never) Name() string { return "COM3" }
+
+func (never) Wait(ctx context.Context) error { <-ctx.Done(); return ctx.Err() }
+
+// A protocol's waiter reaches its tabs: an unplugged serial adapter leaves the tab waiting.
+func TestSerialTabsGetTheirWaiter(t *testing.T) {
+	dialers := Dialers{"serial": func(saved.Session) session.DialFunc {
+		return func(context.Context, session.Size, session.Asker) (session.Transport, error) {
+			engine, _ := net.Pipe()
+			return gone{idle{engine}}, nil
+		}
+	}}
+	m := New(dialers, session.Options{}).WithWaiters(Waiters{"serial": func(saved.Session) session.Waiter { return never{} }})
+	defer m.Shutdown(time.Second)
+	opened, err := m.Open(saved.Session{Protocol: "serial", SerialLine: saved.SerialLine{SerialPort: "COM3"}})
+	if err != nil || opened.Tab.Address != "COM3 · 9600 8N1" {
+		t.Fatalf("%+v %v", opened.Tab, err)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		tabs := m.Tabs()
+		if len(tabs) == 1 && tabs[0].State == session.Waiting && tabs[0].Words == "Waiting for COM3 (cable unplugged)" {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("%+v", tabs)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}

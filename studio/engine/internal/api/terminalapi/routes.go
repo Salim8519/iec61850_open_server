@@ -29,7 +29,8 @@ type Area struct {
 	tabs        *manager.Manager
 	projects    Projects
 	secrets     creds.Store
-	adminOrigin string // the dev page's origin; "" in the packaged app (same origin only)
+	adminOrigin string     // the dev page's origin; "" in the packaged app (same origin only)
+	ports       PortLister // serial ports; nil lists none
 }
 
 // New returns the area. secrets keeps remembered passwords; adminOrigin is the engine's
@@ -52,7 +53,7 @@ func (a *Area) Routes() []api.Route {
 		{Method: http.MethodPost, Pattern: Prefix + "/tabs/{tab_id}/attach", Handler: httpapi.Handle(a.attach)},
 		{Method: http.MethodDelete, Pattern: Prefix + "/tabs/{tab_id}", Handler: httpapi.Handle(a.close)},
 		{Method: http.MethodGet, Pattern: Prefix + "/socket", Handler: http.HandlerFunc(a.socket)},
-	}, append(a.savedRoutes(), a.secretRoutes()...)...)
+	}, append(append(a.savedRoutes(), a.secretRoutes()...), a.portRoutes()...)...)
 }
 
 func (a *Area) list(w http.ResponseWriter, _ *http.Request) error {
