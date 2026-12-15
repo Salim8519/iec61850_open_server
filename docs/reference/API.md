@@ -227,6 +227,16 @@ SNMP devices (ADR-0092), Go engine only, under `/tools/snmp` (the Python engine 
 | `POST /traps/listen`, `/traps/stop`; `GET /traps` | `ip`, `port`, `users` | Trap/inform receiver (v1/v2c/v3) and received traps with names |
 | `GET/POST /mibs`, `DELETE /mibs/{module}`, `POST /mibs/restore`, `GET /mibs/resolve?name=` | `name`, `text` (MIB file) | MIB library: built-in and added modules, remove, bring back, name to OID |
 
+Terminal (ADR-0154, [build design](../architecture/terminal.md)), Go engine only, under `/terminal`
+(the Python engine answers 404, so the page hides the tool):
+
+| Method/path | Input | Result / invariant |
+| --- | --- | --- |
+| `GET /terminal/tabs` | - | Open tabs in order: `id`, `name`, `protocol`, `address`, `state`, `reason`, `words`, `epoch`, `view_only`, `attached` |
+| `POST /terminal/tabs` | `session` (`protocol`, `host`, `port`, `name`, `card`, `enter`, `backspace`, `echo`, `encoding`, ...) | 201 `{tab, token}` and connecting; wrong input 400 in words, 33rd tab 409; raw TCP only so far |
+| `POST /terminal/tabs/{tab_id}/attach`; `DELETE /terminal/tabs/{tab_id}` | - | A new one-time socket token (30 s); close the tab |
+| `GET /terminal/socket?tab=&token=&after=` | WebSocket, binary frames | Exact same-origin `Origin` and the token, after the shared 403/401/402; a tab already open is never cut by the license |
+
 Packaged builds answer 402 `license_required` on every other `/api/v1` call until licensed
 (ADR-0046); development never does. License endpoints return `{error, code}` on failure.
 

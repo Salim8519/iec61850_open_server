@@ -12,6 +12,11 @@ device works without a recorded run on that device. No EXE is built unless the o
 
 Build `terminal/session`, `wire`, `keys`, `dial`, `rawtcp`, `manager` and `api/terminalapi`.
 
+Done 2026-12-15 (change [0251](../changes/2026/0251-terminal-engine-core.md)): the proofs below
+pass on Linux under the race detector. The IED-run part of TERM-21 is shown by imports only (the
+session packages cannot reach the runtime), not by a run. Windows socket codes are compiled and
+vetted, not yet run on Windows.
+
 Proof:
 - Frame round trips for every type; malformed frames close the socket, never panic.
 - TERM-30/31: a fake page sends 10,000 frames with duplicates, resends after a reattach and
@@ -61,7 +66,7 @@ Proof:
 ## Phase 4: the page
 
 Build the frontend files listed in the design, the lazy xterm.js chunk, the Vite `ws: true`
-proxy and the capability check.
+proxy and the check that hides the tool where the terminal routes answer 404.
 
 Proof:
 - Vitest for layout rules TERM-01..07, focus and keys TERM-32/33, paste TERM-34, the socket

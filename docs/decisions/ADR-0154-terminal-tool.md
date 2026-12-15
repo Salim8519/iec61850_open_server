@@ -91,7 +91,8 @@ but the sessions do not, and nothing ties a session to the IED it reaches.
 | `github.com/coder/websocket` | v1.8.15 | ISC | v1.8.16 needs Go 1.26 |
 | `@xterm/xterm`, `addon-webgl`, `addon-fit`, `addon-search` | 6.0.0, 0.19.0, 0.11.0, 0.16.0 | MIT | Current; bundled, loaded only when the tool opens |
 
-The engine stays on Go 1.24 and `golang.org/x/sys` v0.41.0. Moving to Go 1.26 for the newer
+`golang.org/x/text` v0.25.0 (already linked) becomes a direct requirement for the CP437 and
+Latin-1 session encodings. The engine stays on Go 1.24 and `golang.org/x/sys` v0.41.0. Moving to Go 1.26 for the newer
 versions is a separate decision. Licences are added to the third-party notices with the code.
 
 ## Measured cost
@@ -111,9 +112,10 @@ versions is a separate decision. Licences are added to the third-party notices w
   into, like PuTTY. It sends only the user's own keystrokes and pastes, under rule 8.
 - `docs/design/layout.md` gains the Terminal tool layout and the icons-only sidebar on this tool
   when the tool is built, not before.
-- Python engine (frozen): no terminal routes; capability `terminal` is absent, so the page hides
-  the tool. Like `project.snmp`, the frozen Python engine does not keep `project.terminal` when it
-  saves a project; this is stated in the tool's help and the release notes.
+- Python engine (frozen): no terminal routes; `GET /api/v1/terminal/tabs` answers 404, so the
+  page hides the tool. Like `project.snmp`, the frozen Python engine does not keep
+  `project.terminal` when it saves a project; this is stated in the tool's help and the release
+  notes.
 
 ## Compatibility
 

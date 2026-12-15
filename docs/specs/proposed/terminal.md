@@ -69,14 +69,14 @@ the IEDs they reach.
 | TERM-44 | Serial sets baud, data bits, parity, stop bits, flow control and DTR/RTS on open, sends Break, lists ports with USB names and names a busy port plainly. | `studio/engine/internal/terminal/serial/port_test.go::TestLineSettingsBreakAndBusyPort` |
 | TERM-45 | Raw TCP passes bytes unchanged both ways. | `studio/engine/internal/terminal/rawtcp/conn_test.go::TestBytesPassUnchanged` |
 | TERM-46 | Network sessions leave from the chosen card address (ADR-0123, like the SCADA master); a missing address fails with a reason. | `studio/engine/internal/terminal/dial/dial_test.go::TestChosenCardAddressIsUsed` |
-| TERM-50 | Keystrokes are written at once (no batching, no Nagle); output reaches the page in binary frames at most 16 ms apart. | `studio/engine/internal/terminal/wire/frames_test.go::TestKeystrokesLeaveAtOnce` |
+| TERM-50 | Keystrokes are written at once (no batching, no Nagle); output reaches the page in binary frames at most 16 ms apart. | `studio/engine/internal/terminal/session/latency_test.go::TestKeystrokesLeaveAtOnce` |
 | TERM-51 | A credit window bounds undrawn output: network sessions pause reading, serial keeps a bounded buffer and announces "N bytes skipped"; engine memory per session is bounded. | `studio/engine/internal/terminal/session/backpressure_test.go::TestSlowPageNeverGrowsMemory` |
 | TERM-52 | Terminal bytes never pass through the event bus, the push stream or runtime logs. | `studio/engine/internal/terminal/session/isolation_test.go::TestBytesStayOffTheEventBus` |
 | TERM-53 | Gates: p99 added keystroke latency under 5 ms; 20 MB of output with zero loss; 20 sessions for 72 h with flat memory; IED cadence gates unchanged with 10 busy terminals. | `studio/engine/internal/terminal/bench/gates_test.go::TestTerminalGates` |
 | TERM-60 | Terminal routes and the WebSocket pass the existing security order (403, 401, 402); the WebSocket also needs the one-time token from opening the tab; a cross-origin upgrade is refused. | `studio/engine/internal/api/terminalapi/ws_test.go::TestUpgradeNeedsOriginSessionLicenseAndToken` |
 | TERM-61 | Logs record open, close and fail with IDs, protocol, address and reason; never keystrokes, output, passwords or keys. | `studio/engine/internal/terminal/session/logging_test.go::TestLogsHoldNoKeystrokesOrSecrets` |
 | TERM-62 | Recording to a file is off by default, per session, in a folder the user picks, with a warning that recordings can contain typed passwords. | `studio/engine/internal/terminal/session/record_test.go::TestRecordingIsOptIn` |
-| TERM-63 | Without capability `terminal` (Python engine) the page hides the tool. | `studio/tests/frontend/terminalPlace.test.ts::tool is hidden without the terminal capability` |
+| TERM-63 | Where `GET /api/v1/terminal/tabs` answers 404 (the frozen Python engine) the page hides the tool. | `studio/tests/frontend/terminalPlace.test.ts::tool is hidden without the terminal routes` |
 | TERM-64 | Unlicensed, new sessions are refused with 402; a session already open is not cut. | `studio/engine/internal/api/terminalapi/license_test.go::TestOpenSessionsAreNotCutByTheGate` |
 | TERM-65 | Development and the packaged app use the same engine code, the same bundled xterm.js and the same page policy; the dev proxy forwards the WebSocket. | `studio/tests/frontend/terminalParity.test.ts::dev proxy forwards the terminal websocket` |
 
@@ -108,6 +108,14 @@ Still open (proposed answer in brackets, confirm before phase 2):
 2. Should a session already open be cut when the trial ends? (No: never cut a live connection to
    a device mid-command; refuse new ones.)
 3. Should auto-reconnect be offered at all in version 1? (Yes, per session, off by default.)
+
+## Build status
+
+Phase 1 (change 0251, 2026-12-15): engine core and raw TCP. These rules have their named tests
+in place and passing; they stay proposed until the whole spec is promoted: TERM-11, TERM-20,
+TERM-21, TERM-22, TERM-30, TERM-31, TERM-35, TERM-36, TERM-45, TERM-46, TERM-50, TERM-51,
+TERM-52, TERM-60, TERM-61, TERM-64. Not yet built: the page, SSH, Telnet, serial, saving in the
+project, credentials, import, recording.
 
 ## Reserved rule IDs
 

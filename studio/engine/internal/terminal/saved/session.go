@@ -1,0 +1,145 @@
+// Package saved is the terminal's session schema (ADR-0154): what a saved or unsaved session
+// holds and the checks it must pass, with words the page shows. It holds no secret field and
+// knows nothing about storage.
+package saved
+
+import (
+	"fmt"
+	"net"
+	"strconv"
+	"strings"
+	"unicode"
+
+	"studio-engine/internal/terminal/keys"
+)
+
+// Protocols a session can name.
+var Protocols = []string{"ssh", "telnet", "serial", "tcp"}
+
+// defaultPorts are used when a network session gives none (raw TCP has no usual port).
+var defaultPorts = map[string]int{"ssh": 22, "telnet": 23}
+
+// Session is one terminal session. Field names are the project's JSON keys.
+type Session struct {
+	ID            string `json:"id,omitempty"`
+	Folder        string `json:"folder,omitempty"`
+	Name          string `json:"name"`
+	Protocol      string `json:"protocol"`
+	Host          string `json:"host,omitempty"`
+	Port          int    `json:"port,omitempty"`
+	User          string `json:"user,omitempty"`
+	IED           string `json:"ied,omitempty"`
+	Card          string `json:"card,omitempty"` // this PC's address to leave from; "" lets Windows choose
+	Term          string `json:"term,omitempty"`
+	Enter         string `json:"enter,omitempty"`
+	Backspace     string `json:"backspace,omitempty"`
+	Echo          string `json:"echo,omitempty"` // auto, on, off
+	Encoding      string `json:"encoding,omitempty"`
+	AutoReconnect bool   `json:"auto_reconnect,omitempty"`
+}
+
+// Check fills defaults and returns the session ready to use, or an error in words.
+func Check(s Session) (Session, error) {
+	s.Protocol = strings.ToLower(strings.TrimSpace(s.Protocol))
+	if !oneOf(s.Protocol, Protocols) {
+		return s, fmt.Errorf("Choose a protocol: SSH, Telnet, serial or raw TCP")
+	}
+	if s.Protocol == "serial" {
+		return s, fmt.Errorf("Serial sessions are not available in this build yet")
+	}
+	s.Host = strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(s.Host), "["), "]") // IPv6 kept bare
+	if err := checkHost(s.Host); err != nil {
+		return s, err
+	}
+	if s.Port == 0 {
+		s.Port = defaultPorts[s.Protocol]
+	}
+	if s.Port < 1 || s.Port > 65535 {
+		return s, fmt.Errorf("Port must be a number from 1 to 65535")
+	}
+	if s.Card = strings.TrimSpace(s.Card); s.Card != "" && net.ParseIP(s.Card) == nil {
+		return s, fmt.Errorf("Connect from must be an address of this PC, not %q", s.Card)
+	}
+	if err := checkText("User name", s.User, 100); err != nil {
+		return s, err
+	}
+	if s.Term == "" {
+		s.Term = "xterm-256color"
+	}
+	if err := checkText("Terminal type", s.Term, 40); err != nil || strings.ContainsAny(s.Term, " \t") {
+		return s, fmt.Errorf("Terminal type must be one word, like xterm-256color or vt100")
+	}
+	if s.Echo == "" {
+		s.Echo = "auto"
+	}
+	if !oneOf(s.Echo, []string{"auto", "on", "off"}) {
+		return s, fmt.Errorf("Local echo must be auto, on or off")
+	}
+	if _, err := keys.Parse(s.Enter, s.Backspace, s.Encoding, false); err != nil {
+		return s, err
+	}
+	s.Name = strings.TrimSpace(s.Name)
+	if s.Name == "" {
+		s.Name = s.Address()
+	}
+	return s, checkText("Name", s.Name, 100)
+}
+
+// Address is the session as shown: "admin@10.0.0.2:22", "10.0.0.1:23", "[fe80::1]:22".
+func (s Session) Address() string {
+	address := net.JoinHostPort(s.Host, strconv.Itoa(s.Port))
+	if s.User != "" && s.Protocol == "ssh" {
+		return s.User + "@" + address
+	}
+	return address
+}
+
+// Target is the host and port to connect to.
+func (s Session) Target() string { return net.JoinHostPort(s.Host, strconv.Itoa(s.Port)) }
+
+// Keys are the session's key settings; local echo "auto" is on for raw TCP (as PuTTY's raw
+// mode) and off where the device echoes.
+func (s Session) Keys() keys.Settings {
+	echo := s.Echo == "on" || (s.Echo == "auto" && s.Protocol == "tcp")
+	settings, _ := keys.Parse(s.Enter, s.Backspace, s.Encoding, echo)
+	return settings
+}
+
+func checkHost(host string) error {
+	if host == "" {
+		return fmt.Errorf("Type the device's address or name")
+	}
+	if net.ParseIP(host) != nil {
+		return nil
+	}
+	if len(host) > 253 {
+		return fmt.Errorf("The device name is too long")
+	}
+	for _, r := range host {
+		if !(r < unicode.MaxASCII && (unicode.IsLetter(r) || unicode.IsDigit(r) || r == '-' || r == '.' || r == '_')) {
+			return fmt.Errorf("%q is not an address or a device name", host)
+		}
+	}
+	return nil
+}
+
+func checkText(field, value string, limit int) error {
+	if len(value) > limit {
+		return fmt.Errorf("%s is longer than %d characters", field, limit)
+	}
+	for _, r := range value {
+		if unicode.IsControl(r) {
+			return fmt.Errorf("%s contains a control character", field)
+		}
+	}
+	return nil
+}
+
+func oneOf(value string, choices []string) bool {
+	for _, choice := range choices {
+		if value == choice {
+			return true
+		}
+	}
+	return false
+}

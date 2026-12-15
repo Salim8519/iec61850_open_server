@@ -17,3 +17,4 @@ to `_internal/licenses/go-<folder>` (`studio/tools/go_release_steps.py`). Added 
 | x-net | golang.org/x/net | v0.40.0 | BSD-3-Clause |
 | x-text | golang.org/x/text | v0.25.0 | BSD-3-Clause |
 | x-sys | golang.org/x/sys | v0.41.0 | BSD-3-Clause (in use since ADR-0099) |
+| coder-websocket | github.com/coder/websocket | v1.8.15 | ISC (terminal, ADR-0154) |

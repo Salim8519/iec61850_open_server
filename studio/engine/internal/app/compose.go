@@ -22,6 +22,7 @@ import (
 	"studio-engine/internal/runtime"
 	"studio-engine/internal/store/recovery"
 	"studio-engine/internal/store/xsd"
+	"studio-engine/internal/terminal/manager"
 	snmpservice "studio-engine/internal/snmp/service"
 	"studio-engine/internal/tools/control"
 	"studio-engine/internal/tools/explorer"
@@ -79,6 +80,7 @@ type Engine struct {
 	Explorer *explorer.Service
 	Scanner  *scan.Service
 	SNMP     *snmpservice.Service
+	Terminal *manager.Manager // open terminal tabs (ADR-0154)
 	Control  *control.Client
 	License  *licensing.Service
 	Network  *netcfg.NetworkService
@@ -127,6 +129,7 @@ func Compose(options Options) (*Engine, error) {
 	}
 	liveAdapter := e.wireRuntime(e.bus)
 	live, tools, runtimeRoutes := e.wireLive(liveAdapter), e.wireTools(), e.runtimeRoutes()
+	tools = append(tools, e.wireTerminal()...)
 	platform, err := e.wirePlatform()
 	if err != nil {
 		e.Close()

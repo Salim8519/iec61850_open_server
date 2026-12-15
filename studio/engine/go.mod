@@ -3,8 +3,10 @@ module studio-engine
 go 1.24.0
 
 require (
+	github.com/coder/websocket v1.8.15
 	github.com/xuri/excelize/v2 v2.9.1
 	golang.org/x/sys v0.41.0
+	golang.org/x/text v0.25.0
 )
 
 require (
@@ -15,5 +17,4 @@ require (
 	github.com/xuri/nfp v0.0.1 // indirect
 	golang.org/x/crypto v0.38.0 // indirect
 	golang.org/x/net v0.40.0 // indirect
-	golang.org/x/text v0.25.0 // indirect
 )

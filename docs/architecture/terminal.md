@@ -23,14 +23,18 @@ xterm.js (page)  ──WebSocket, binary frames──►  terminalapi  ──►
 
 ## Opening a tab
 
-1. `POST /api/v1/terminal/open` with a saved session id or an unsaved session body, and the
-   password only if the user typed one now (never stored unless *Remember*). The route passes
-   the normal gate (loopback and origin 403, session 401, license 402).
-2. The engine creates the actor (state Connecting), starts the transport and answers
-   `{tab_id, token, epoch}`. The token is random, single-use and lives 30 s.
-3. The page opens `GET /api/v1/terminal/ws?tab=<id>&token=<token>&after=<offset>`. The upgrade
-   passes the same gate, checks `Origin` exactly, consumes the token and attaches the socket to
-   the actor. A later attach (reload) asks for a fresh token with `POST .../attach`.
+1. `POST /api/v1/terminal/tabs` with `{"session": {...}}`: a saved session or one typed for
+   *Connect* (later also the password typed now, never stored unless *Remember*). The route
+   passes the normal gate (loopback and origin 403, session 401, license 402). Wrong input is a
+   400 in words; the 33rd tab is a 409.
+2. The engine creates the actor, starts connecting and answers `201 {"tab": {...}, "token"}`;
+   the tab carries `id`, `name`, `protocol`, `address`, `state`, `reason`, `words`, `epoch`.
+   The token is random, single-use and lives 30 s.
+3. The page opens `GET /api/v1/terminal/socket?tab=<id>&token=<token>&after=<offset>`. The
+   upgrade passes the same gate, then requires `Origin` to be exactly the dev page (development)
+   or this server (packaged), consumes the token and attaches the socket to the actor. A reload
+   asks for a fresh token with `POST /api/v1/terminal/tabs/<id>/attach`.
+   `GET /api/v1/terminal/tabs` lists open tabs; `DELETE /api/v1/terminal/tabs/<id>` closes one.
 4. `after` is the last output offset the page drew (0 for a new tab). The actor replays from the
    ring; if the ring no longer holds that offset it sends `SKIPPED n` first (TERM-20).
 
@@ -59,15 +63,19 @@ no base64, no per-keystroke JSON.
 ## Input: exactly once, only to its connection (TERM-30, TERM-31)
 
 - The page numbers INPUT frames per tab: `seq` starts at 1 for each `epoch` and grows by one.
-- The actor keeps `lastSeq` per epoch. A frame with `seq <= lastSeq` was already written and is
-  only acknowledged again; `seq > lastSeq + 1` is a page bug and closes the socket with an error
-  (never written out of order).
+  A frame carries at most 64 KB (the page splits a paste); at most 1 MB may wait to be written.
+- The actor keeps the last written `seq` for the last 16 epochs. A frame with `seq <=` that was
+  already written and is only acknowledged again; a refused `seq` is refused again; a gap
+  (`seq > last + 1`) is a page bug and closes the socket (never written out of order).
 - `epoch` increases at every Connect/Reconnect. Input with another epoch, or arriving while the
   state is not Connected, is answered REFUSED and dropped. The page prints
   "Not connected: not sent" in the tab. There is no queue anywhere.
 - The page keeps unacknowledged frames and resends them after a socket reattach; because of
   `lastSeq` a resend is never written twice.
-- Writes to the transport are one `Write` per frame, in order, from one goroutine.
+- Writes to the transport are one `Write` per frame, in order, from one writer goroutine per
+  connection, so a device that stops reading never blocks the page's FLOW frames.
+- REFUSED reasons: `old_connection`, `not_connected`, `view_only`, `not_sent` (the connection
+  ended before the frame was written).
 
 ## Output, memory and back-pressure (TERM-50, TERM-51)
 
@@ -79,9 +87,9 @@ no base64, no per-keystroke JSON.
   the device wait and no byte is lost. A serial port cannot be paused, so the actor keeps reading
   into the ring; if the page falls more than the ring behind, the oldest bytes go and the page
   receives SKIPPED with the exact count.
-- OUTPUT frames are flushed when 32 KB are pending or 16 ms after the first pending byte,
-  whichever comes first. Input is never delayed: `TCP_NODELAY` is set and each INPUT is written
-  at once.
+- Output after a quiet spell is sent at once (echo is never delayed); while output keeps
+  coming it is gathered into frames at most 16 ms apart, or sooner when 32 KB are waiting.
+  Input is never delayed: `TCP_NODELAY` is set and each INPUT is written at once.
 - Terminal bytes never touch `events`, `push` or the runtime log (TERM-52).
 
 ## Session states
@@ -93,18 +101,25 @@ one reason code and its words:
 | Code | Words |
 | --- | --- |
 | `peer_closed` | Closed by the device |
-| `keepalive_lost` | No answer for N s |
-| `net_lost` | Network lost |
+| `keepalive_lost` | No answer from host:port |
+| `net_lost` | Network lost (connection reset, aborted, unreachable) |
 | `resume_from_sleep` | PC was asleep |
 | `port_gone` | Cable unplugged (COMn) |
 | `auth_refused` | Sign-in refused |
 | `hostkey_changed` | Host key changed: not connected |
 | `connect_timeout` | No answer from host:port in 10 s |
 | `refused` | Connection refused by host:port |
+| `unreachable` | No route to host:port |
+| `address_gone` | This PC no longer has the address chosen to connect from |
+| `connect_failed` | Could not connect to host:port (the system's reason) |
 | `user` | Disconnected by you |
 | `internal` | Terminal error (session ended; ScadaBench keeps running) |
 
-Sleep is detected by a monotonic-vs-wall clock jump on the keep-alive tick.
+Sleep is detected by a monotonic-vs-wall clock jump on the keep-alive tick (planned with SSH).
+Windows socket errors are named from their Winsock codes (`dial/errno_windows.go`).
+
+Local echo `auto` is on for raw TCP and off for SSH, as PuTTY does; Telnet will follow the
+device's ECHO option. PuTTY's local line editing for raw and Telnet is planned with phase 3.
 
 ## Transports
 

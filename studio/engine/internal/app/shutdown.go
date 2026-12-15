@@ -27,6 +27,9 @@ func (e *Engine) Close() error {
 		if e.Push != nil {
 			e.Push.Close() // no topic build or ProjectChanged call into a stopping service
 		}
+		if e.Terminal != nil {
+			e.Terminal.Shutdown(2 * time.Second) // each tab closes its connection and its page
+		}
 		if e.Gateway != nil {
 			_, _ = e.Gateway.Stop(false)
 		}
