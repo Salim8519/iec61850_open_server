@@ -15,7 +15,8 @@ export default defineConfig({
   plugins: [react()],
   build: { outDir: 'dist', emptyOutDir: true },
   server: {
-    proxy: { '/api': 'http://127.0.0.1:8765' }, strictPort: true,
+    // ws: the Terminal's socket (ADR-0154) goes through the same proxy as every other call.
+    proxy: { '/api': { target: 'http://127.0.0.1:8765', ws: true } }, strictPort: true,
     headers: { 'Content-Security-Policy': offlinePolicy },
   },
 });

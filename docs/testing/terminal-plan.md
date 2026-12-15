@@ -80,7 +80,16 @@ Proof:
 - Contrast: the theme colours are checked by a test against the floors in TERM-07.
 - Screenshots of both themes for the owner's review, compared with the accepted design canvas.
 
+Done in part 2026-12-15 (change [0253](../changes/2026/0253-terminal-page.md)): the node tests
+above (the project uses `node --test`, not Vitest) and a Chromium run against the composed engine
+with a TCP test device: connect, typed commands, reload resumes with the history, the device closes
+and Enter reconnects, view only refuses, a two-line paste asks first. Still open from this list: the
+1366 x 768 and 1920 x 1080 height checks, Ctrl+S as 0x13 on the wire, reload in the middle of fast
+output, and the owner's screenshot review.
+
 ## Phase 5: saving, import, recording and exit
+
+Saving with undo, the session dialog and the folders are done (changes 0252, 0253).
 
 Build the project section with undo, the session dialog, PuTTY import, opt-in recording, the
 exit prompt and tab restore.

@@ -1,0 +1,133 @@
+/* Tools › Terminal (ADR-0154, docs/design/layout.md "Terminal"): sessions column, tabs on the
+   terminal, slim status bar; nothing above the terminal. Shared tokens only; the terminal surface
+   itself is the dark high-contrast palette of terminalTheme.ts. */
+.content.fill-page.terminal-page { max-width: none; padding: 8px 10px 8px; gap: 0; }
+.terminal-tool { display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+  gap: 10px; height: 100%; min-height: 0; }
+.terminal-tool.folded { grid-template-columns: 52px minmax(0, 1fr); }
+.terminal-tool:has(.full-view) { display: block; }
+
+/* Sessions column */
+.terminal-sessions { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; padding: 10px;
+  background: var(--surface); border: var(--line) solid var(--frame); border-radius: var(--radius); box-shadow: var(--shadow-panel); }
+.terminal-sessions > * { flex-shrink: 0; }
+.terminal-sessions-head .tool-header { gap: 4px; }
+.terminal-sessions-head .tool-header h2 { font-size: 17px; }
+.terminal-sessions-bar { display: flex; gap: 4px; align-items: center; }
+.terminal-sessions-bar .primary { flex: 1; min-height: 34px; }
+.terminal-filter { min-height: 34px; }
+.terminal-saved-in { margin: 0; overflow-wrap: anywhere; }
+.terminal-session-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 2px;
+  margin: 0 -4px; padding: 0 4px; }
+.terminal-folder { display: grid; gap: 2px; }
+.terminal-folder-head { display: flex; align-items: center; gap: 2px; }
+.terminal-folder-toggle { flex: 1; min-width: 0; min-height: 30px; justify-content: flex-start; gap: 6px; padding: 0 6px;
+  border-color: transparent; background: transparent; box-shadow: none; }
+.terminal-folder-toggle strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.terminal-folder .terminal-session-row { margin-left: 14px; }
+.terminal-loose { margin: 8px 0 2px; }
+.terminal-session-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px;
+  padding: 5px 4px 5px 8px; border: var(--line) solid transparent; border-radius: var(--radius-small); cursor: default; }
+.terminal-session-row:hover { background: var(--hover); }
+.terminal-session-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.terminal-session-row[data-problem] { border-style: dashed; border-color: var(--border-strong); color: var(--text-2); }
+.terminal-session-text { display: grid; min-width: 0; }
+.terminal-session-name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.terminal-session-problem { font-size: var(--font-size-small); color: var(--warning-text); overflow-wrap: anywhere; }
+.terminal-address { font-family: 'Cascadia Mono', Consolas, monospace; font-size: 12.5px; color: var(--text-2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.terminal-sessions.folded { align-items: center; padding: 8px 4px; }
+.terminal-strip-label { writing-mode: vertical-rl; transform: rotate(180deg); color: var(--text-2); font-weight: 650; margin-top: 6px; }
+
+/* Protocol badge: letters plus a border pattern, never colour alone (TERM-05). */
+.protocol-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 20px; padding: 0 5px;
+  border: 1.5px solid var(--frame); border-radius: 4px; font: 700 11px/1 'Cascadia Mono', Consolas, monospace; letter-spacing: .04em;
+  color: var(--text); background: var(--surface); }
+.protocol-badge[data-protocol="ssh"] { border-color: var(--accent); color: var(--accent-hover); }
+.protocol-badge[data-protocol="telnet"] { border-style: dashed; border-color: var(--warning-text); color: var(--warning-text); }
+.protocol-badge[data-protocol="serial"] { border-style: double; border-width: 3px; border-color: var(--violet); color: var(--violet); }
+.protocol-badge[data-protocol="tcp"] { border-style: dotted; }
+
+/* Terminal side: tabs directly on the terminal, the screens, the status bar. */
+.terminal-main { display: flex; flex-direction: column; min-height: 0; min-width: 0; height: 100%;
+  border: var(--line) solid var(--frame); border-radius: var(--radius); overflow: hidden; background: #0B0F14; }
+.full-view .terminal-main { border-radius: 0; border-width: 0; }
+.terminal-tabs { display: flex; align-items: stretch; gap: 2px; padding: 4px 4px 0; overflow-x: auto; flex-shrink: 0;
+  background: #161C24; border-bottom: 1px solid #3A4554; scrollbar-width: thin; }
+.terminal-tab { display: flex; align-items: center; min-width: 0; max-width: 340px; flex-shrink: 0; color: #C9D3DE;
+  border: 1.5px solid #3A4554; border-bottom: none; border-radius: 6px 6px 0 0; background: #1E2630; }
+.terminal-tab.active { background: #0B0F14; color: #FFFFFF; border-color: #8FB4FF; box-shadow: inset 0 2px 0 #8FB4FF; }
+.terminal-tab[data-state="connecting"] { border-style: dotted; }
+.terminal-tab[data-state="closed"] { border-style: dashed; }
+.terminal-tab[data-state="failed"] { border-style: double; border-width: 3px; border-color: #FF9B9B; }
+.terminal-tab-pick { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 32px; padding: 0 4px 0 10px;
+  border: none; background: transparent; color: inherit; box-shadow: none; }
+.terminal-tab-pick:hover { background: transparent; }
+.terminal-tab .protocol-badge { background: transparent; color: inherit; border-color: currentColor; min-width: 34px; height: 18px; }
+.terminal-tab-name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.terminal-tab .terminal-address { color: #AEB9C6; font-size: 12px; }
+.terminal-tab-close, .terminal-tab-add { color: #C9D3DE; width: 28px; min-height: 28px; }
+.terminal-tab-close:hover, .terminal-tab-add:hover { background: #2C3642 !important; color: #FFFFFF; }
+.terminal-state-symbol { width: 1em; text-align: center; }
+.terminal-tab[data-state="connected"] .terminal-state-symbol { color: #8EF0A8; }
+.terminal-tab[data-state="failed"] .terminal-state-symbol { color: #FFA8A8; }
+
+.terminal-stack { position: relative; flex: 1 1 0; min-height: 0; }
+.terminal-view { position: absolute; inset: 0; visibility: hidden; }
+.terminal-view.active { visibility: visible; }
+/* xterm measures with the screen's pixels: cancel the page's fit zoom (as the diagram does). */
+.terminal-screen { position: absolute; inset: 0; padding: 6px 4px 4px 10px; zoom: calc(1 / var(--fit, 1)); }
+.terminal-screen .xterm { height: 100%; }
+.terminal-screen .xterm-viewport { scrollbar-color: #5B6675 transparent; }
+.terminal-waiting { position: absolute; left: 16px; top: 12px; margin: 0; color: #C9D3DE; }
+.terminal-empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px;
+  color: #E8EDF2; text-align: center; padding: 20px; }
+.terminal-empty span { color: #B8C0CA; max-width: 420px; }
+.terminal-find { position: absolute; top: 8px; right: 18px; display: flex; align-items: center; gap: 4px; padding: 4px;
+  background: var(--surface); border: var(--line) solid var(--frame); border-radius: var(--radius-small); box-shadow: var(--shadow-pop); z-index: 3; }
+.terminal-find input { width: 220px; min-height: 30px; }
+.terminal-find-none { font-size: var(--font-size-small); color: var(--error); font-weight: 650; }
+.terminal-menu { position: fixed; z-index: 60; display: grid; min-width: 220px; padding: 4px; background: var(--surface);
+  border: var(--line) solid var(--frame); border-radius: var(--radius-small); box-shadow: var(--shadow-pop); }
+.terminal-menu button { justify-content: space-between; gap: 16px; min-height: 32px; border-color: transparent; background: transparent;
+  box-shadow: none; }
+.terminal-menu button:hover:not(:disabled) { background: var(--hover); }
+.terminal-menu kbd { font: 12px 'Cascadia Mono', Consolas, monospace; color: var(--text-2); }
+.terminal-problem { margin: 0; padding: 6px 10px; background: var(--surface); }
+
+.terminal-status { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-height: 36px; padding: 3px 8px;
+  flex-shrink: 0; background: var(--surface); border-top: var(--line) solid var(--frame); font-size: var(--font-size-small); }
+.terminal-state { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; font-weight: 700; border: 1.5px solid var(--frame);
+  border-radius: 999px; }
+.terminal-state[data-state="connecting"] { border-style: dotted; }
+.terminal-state[data-state="connected"] { border-color: var(--success); color: var(--success); }
+.terminal-state[data-state="closed"] { border-style: dashed; }
+.terminal-state[data-state="failed"] { border-style: double; border-width: 3px; border-color: var(--error); color: var(--error); }
+.terminal-status .terminal-address { color: var(--text); font-size: 12.5px; }
+.terminal-reason { color: var(--text-2); overflow-wrap: anywhere; }
+.terminal-flag { display: inline-flex; align-items: center; gap: 4px; font-weight: 650; }
+.terminal-trouble { display: inline-flex; align-items: center; gap: 6px; color: var(--warning-text); font-weight: 650; }
+.terminal-status-gap { flex: 1; }
+.terminal-action { min-height: 28px; padding: 0 10px; font-size: var(--font-size-small); }
+.terminal-status button.icon { width: 30px; min-height: 28px; }
+.terminal-check { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.terminal-check input { width: auto; min-height: 0; box-shadow: none; }
+
+/* New/edit session */
+.terminal-dialog { display: grid; gap: 12px; }
+.terminal-protocols { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }
+.terminal-protocols legend { font-weight: 650; margin-bottom: 6px; }
+.terminal-protocol { position: relative; display: grid; gap: 4px; align-content: start; padding: 10px; cursor: pointer;
+  border: var(--line) solid var(--border-strong); border-radius: var(--radius-small); background: var(--surface); }
+.terminal-protocol input { position: absolute; opacity: 0; pointer-events: none; }
+.terminal-protocol .protocol-badge { justify-self: start; }
+.terminal-protocol.chosen { border: 2.5px solid var(--accent); background: var(--accent-soft); padding: 9px; }
+.terminal-protocol:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.terminal-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.terminal-field { display: grid; gap: 4px; font-weight: 600; }
+.terminal-field.wide { grid-column: 1 / -1; }
+.terminal-paste-preview { margin: 0; max-height: 220px; overflow: auto; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere;
+  font: 13px/1.4 'Cascadia Mono', Consolas, monospace; color: #E8EDF2; background: #0B0F14; border-radius: var(--radius-small); }
+@media (forced-colors: active) {
+  .terminal-tab, .terminal-state, .protocol-badge { forced-color-adjust: auto; }
+}

@@ -69,3 +69,22 @@ func TestEveryReasonHasWords(t *testing.T) {
 		}
 	}
 }
+
+// The device's last words reach the page before the state that says it closed, even while
+// busy output is held back for the next flush.
+func TestTheDevicesLastWordsComeBeforeItsEnd(t *testing.T) {
+	l := newLab()
+	s := newTestSession(t, l, Options{FlushEvery: time.Hour, FlushBytes: 1 << 20})
+	p := attach(t, s, 0)
+	_, _ = s.Connect()
+	device := l.device(t)
+	p.untilState(Connected)
+	_, _ = device.Write([]byte("hello\r\n"))
+	p.until("hello", func() bool { return string(p.out) == "hello\r\n" })
+	_, _ = device.Write([]byte("bye\r\n"))
+	device.Close()
+	p.untilState(Closed)
+	if string(p.out) != "hello\r\nbye\r\n" {
+		t.Fatalf("the page had %q when the end arrived", p.out)
+	}
+}

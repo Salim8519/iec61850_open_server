@@ -61,3 +61,26 @@ func TestTheConnectionOutlivesThePage(t *testing.T) {
 		t.Fatalf("state %s", back.state().State)
 	}
 }
+
+// A reloaded page starts with no numbers of its own: STATE carries the last seq taken in this
+// connection, so its first key continues after it instead of being taken for a resend.
+func TestANewPageContinuesAfterTheLastSeq(t *testing.T) {
+	l := newLab()
+	s := newTestSession(t, l, Options{})
+	p := attach(t, s, 0)
+	epoch, _ := s.Connect()
+	device := collect(l.device(t))
+	p.untilState(Connected)
+	for seq, key := range []string{"a", "b", "c"} {
+		_ = p.send(epoch, uint32(seq+1), key)
+	}
+	p.until("three acks", func() bool { return p.acks[epoch] == 3 })
+	reloaded := attach(t, s, p.next)
+	info := reloaded.untilState(Connected)
+	if info.Seq != 3 || info.Epoch != epoch {
+		t.Fatalf("state after reload: %+v", info)
+	}
+	_ = reloaded.send(epoch, info.Seq+1, "d")
+	reloaded.until("ack 4", func() bool { return reloaded.acks[epoch] == 4 })
+	eventually(t, "the device to read d", func() bool { return device.text() == "abcd" })
+}

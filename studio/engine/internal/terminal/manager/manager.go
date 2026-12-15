@@ -109,6 +109,17 @@ func protocolName(protocol string) string {
 	return map[string]string{"ssh": "SSH", "telnet": "Telnet", "serial": "Serial", "tcp": "Raw TCP"}[protocol]
 }
 
+// Protocols lists the protocols this build can connect, in the saved schema's order.
+func (m *Manager) Protocols() []string {
+	out := []string{}
+	for _, protocol := range saved.Protocols {
+		if m.dialers[protocol] != nil {
+			out = append(out, protocol)
+		}
+	}
+	return out
+}
+
 // Grant is a new one-time token for tab's socket (a page reload asks for one).
 func (m *Manager) Grant(tab string) (string, error) {
 	m.mu.Lock()

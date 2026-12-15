@@ -69,12 +69,14 @@
 .activity td { font-size: 13px; }
 .scrim { position: fixed; inset: 0; background: rgb(17 24 39 / 20%); z-index: 39; }
 /* Narrow layout: data-max tokens (installFit) judge the fitted layout size; :where() keeps the old specificity. */
-:root:where([data-max~="w1100"]) { --sidebar-width: 72px; }
-:where(:root[data-max~="w1100"]) .brand span, :where(:root[data-max~="w1100"]) .nav-item span, :where(:root[data-max~="w1100"]) .sidebar-foot .nav-item span { display: none; }
+/* data-compact-nav: a tool that needs the width (Terminal, ADR-0154) shows the same icon-only sidebar. */
+:root:where([data-max~="w1100"], [data-compact-nav]) { --sidebar-width: 72px; }
+:where(:root[data-max~="w1100"], :root[data-compact-nav]) .brand span, :where(:root[data-max~="w1100"], :root[data-compact-nav]) .nav-item span,
+:where(:root[data-max~="w1100"], :root[data-compact-nav]) .sidebar-foot .nav-item span { display: none; }
 /* Collapsed bar: only the dot; the words stay in its hover text. */
-:where(:root[data-max~="w1100"]) .engine-status > span:not(.dot) { display: none; }
-:where(:root[data-max~="w1100"]) .nav-item { justify-content: center; padding: 0; }
-:where(:root[data-max~="w1100"]) .brand { justify-content: center; padding-left: 0; padding-right: 0; }
+:where(:root[data-max~="w1100"], :root[data-compact-nav]) .engine-status > span:not(.dot) { display: none; }
+:where(:root[data-max~="w1100"], :root[data-compact-nav]) .nav-item { justify-content: center; padding: 0; }
+:where(:root[data-max~="w1100"], :root[data-compact-nav]) .brand { justify-content: center; padding-left: 0; padding-right: 0; }
 :where(:root[data-max~="w1100"]) .topbar { padding: 0 18px; }
 :where(:root[data-max~="w1100"]) .content { padding: 20px; }
 .live-dot { width: 9px; height: 9px; flex-shrink: 0; margin-left: auto; border-radius: 50%; background: var(--success);
@@ -89,7 +91,7 @@
   text-decoration: none; white-space: nowrap; }
 .update-note.important .nav-item { font-weight: 700; }
 .update-note-close { min-height: 28px; width: 28px; flex-shrink: 0; }
-:where(:root[data-max~="w1100"]) .update-note-close { display: none; }
+:where(:root[data-max~="w1100"], :root[data-compact-nav]) .update-note-close { display: none; }
 /* Undo and Redo for the whole project sit next to File: two small icons with no gap (ADR-0135). */
 .history-buttons { display: inline-flex; gap: 0; flex-shrink: 0; margin-right: -8px; }
 .history-buttons button.icon { width: 34px; min-height: 34px; height: 34px; }

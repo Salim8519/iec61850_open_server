@@ -69,6 +69,16 @@ Full view: the big lists (Devices data points, gateway, master, converter, SNMP,
 *Full view* button at the end of the tab row; the list then fills the window under a slim dark bar
 (place, facts, the main start/run button, *Exit full view (Esc)*), remembered per list.
 
+Terminal (Tools › Terminal, ADR-0154): the app sidebar shows icons only (72 px, the narrow layout's
+rule through `data-compact-nav`) while the tool is open. Left, a 300 px sessions column (folds to a
+52 px strip): the tool header, *New session*, folder and fold buttons, a filter, "Saved in the project
+…", folders and rows (protocol badge, bold name, monospace `user@host:port`). Right, the terminal:
+dark tab strip directly on it (state symbol, badge, name, address, ×; border dotted connecting, solid
+connected, dashed closed, double failed), the screen (`#0B0F14`, palette ≥ 10:1), then one slim
+status bar (state pill in words, badge, address, reason, Disconnect/Reconnect, View only, Break,
+Find, Copy all, theme, Full view). Nothing sits above the terminal. Protocol badges: SSH solid accent,
+TEL dashed amber, COM double violet, TCP dotted.
+
 Live colouring (running only): live red solid 4 px, maybe live amber dotted, dead grey
 dashed, earthed green dash-dot, earth fault purple long dash 5 px; a bottom-right legend
 names each style. Switching hints use an amber dashed box with an icon and words.

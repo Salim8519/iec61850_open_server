@@ -43,10 +43,13 @@ func TestConnectWithoutASavedSession(t *testing.T) {
 	if reason := closeReason(t, again); reason != "tab closed" {
 		t.Fatalf("the page closed with %q", reason)
 	}
-	var list struct{ Tabs []any }
+	var list struct {
+		Tabs      []any
+		Protocols []string
+	}
 	s.call(http.MethodGet, Prefix+"/tabs", "", &list)
-	if len(list.Tabs) != 0 {
-		t.Fatalf("tabs left: %v", list.Tabs)
+	if len(list.Tabs) != 0 || strings.Join(list.Protocols, ",") != "tcp" {
+		t.Fatalf("tabs left: %v, protocols %v", list.Tabs, list.Protocols)
 	}
 }
 

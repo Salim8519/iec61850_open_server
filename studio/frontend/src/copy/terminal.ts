@@ -1,0 +1,98 @@
+// Words of Tools › Terminal (ADR-0154, docs/specs/proposed/terminal.md).
+import type { Protocol } from '../api/terminal';
+
+export const PROTOCOLS: { id: Protocol; name: string; badge: string; port?: number; line: string }[] = [
+  { id: 'ssh', name: 'SSH', badge: 'SSH', port: 22, line: 'Encrypted sign-in to switches, routers, Linux and relays' },
+  { id: 'telnet', name: 'Telnet', badge: 'TEL', port: 23, line: 'Plain sign-in used by older relays, RTUs and switches' },
+  { id: 'serial', name: 'Serial', badge: 'COM', line: 'A COM port or USB adapter to a console or relay front port' },
+  { id: 'tcp', name: 'Raw TCP', badge: 'TCP', line: 'Bytes to a TCP port unchanged, such as a terminal server' },
+];
+
+export const protocolBadge = (protocol: string) => PROTOCOLS.find(item => item.id === protocol)?.badge ?? protocol.toUpperCase();
+
+/** The address a session shows everywhere (TERM-05): user@host:port, host:port. */
+export function sessionAddress(session: { protocol: string; host?: string; port?: number; user?: string }) {
+  const host = session.host?.includes(':') ? `[${session.host}]` : session.host ?? '';
+  const port = session.port ?? PROTOCOLS.find(item => item.id === session.protocol)?.port;
+  const address = port ? `${host}:${port}` : host;
+  return session.user && session.protocol === 'ssh' ? `${session.user}@${address}` : address;
+}
+
+/** State in words with a symbol (TERM-06): colour is never the only sign. */
+export const STATE_WORDS: Record<string, { words: string; symbol: string }> = {
+  connecting: { words: 'Connecting', symbol: '◌' },
+  connected: { words: 'Connected', symbol: '●' },
+  closed: { words: 'Closed', symbol: '○' },
+  failed: { words: 'Failed', symbol: '✕' },
+};
+
+/** What the page prints in the terminal when input was not sent (TERM-31). */
+export const REFUSED_WORDS: Record<string, string> = {
+  old_connection: 'Not sent: that was typed for an earlier connection',
+  not_connected: 'Not connected: not sent',
+  view_only: 'View only: not sent',
+  not_sent: 'Not sent: the connection ended first',
+};
+
+export const TERMINAL_COPY = {
+  sessions: 'Sessions',
+  newSession: 'New session',
+  newFolder: 'New folder',
+  filter: 'Filter sessions',
+  fold: 'Fold the sessions list',
+  unfold: 'Show the sessions list',
+  savedIn: (project: string) => `Saved in the project "${project}"`,
+  noSessions: 'No saved sessions yet. Press New session, or Connect without saving.',
+  noMatch: 'No session matches the filter.',
+  unsorted: 'Not in a folder',
+  open: 'Connect', edit: 'Edit', duplicate: 'Duplicate', remove: 'Delete',
+  rename: 'Rename', folderName: 'Folder name', moveTo: 'Folder',
+  deleteSession: (name: string) => `Delete the saved session "${name}"? Ctrl+Z brings it back.`,
+  deleteFolder: (name: string, count: number) => count
+    ? `Delete the folder "${name}" and its ${count} session${count === 1 ? '' : 's'}? Ctrl+Z brings them back.`
+    : `Delete the empty folder "${name}"?`,
+  noTabs: 'No session is open',
+  noTabsHint: 'Double-click a saved session, or press New session to connect to a device.',
+  closeTab: 'Close this session',
+  tabsLabel: 'Open sessions',
+  reconnect: 'Reconnect', disconnect: 'Disconnect', viewOnly: 'View only', sendBreak: 'Send Break',
+  viewOnlyHint: 'Show output but send nothing you type, so a live device cannot be changed by mistake.',
+  find: 'Find', copyAll: 'Copy all', clear: 'Clear screen',
+  copy: 'Copy', paste: 'Paste', selectAll: 'Select all',
+  reconnectHint: 'Press Enter or R to connect again.',
+  linkRetrying: 'Connection to ScadaBench lost, trying again…',
+  linkElsewhere: 'This session is open in another ScadaBench window. Close it there, or press Show here.',
+  showHere: 'Show here',
+  linkGone: 'ScadaBench restarted: this session ended. Open it again from the list.',
+  skipped: (count: number) => `[${count.toLocaleString('en-US')} bytes of older output were not kept]`,
+  tooMuchTyped: 'Too much input is waiting to be sent. Wait for the device to take it.',
+  fullPlace: 'Terminal',
+  waiting: 'Starting the terminal…',
+  notAvailable: 'The Terminal needs the ScadaBench engine of this version.',
+};
+
+export const DIALOG_COPY = {
+  newTitle: 'New session', editTitle: 'Edit session',
+  protocol: 'Protocol',
+  host: 'Device address', hostHint: 'IP address or device name, such as 10.10.1.22',
+  port: 'Port', user: 'User name', userHint: 'You are asked for the password when you connect; it is never saved in the project.',
+  name: 'Name', namePlaceholder: 'Bay 1 switch',
+  folder: 'Folder', noFolder: 'No folder',
+  more: 'Terminal settings',
+  card: 'Connect from', cardHint: 'An address of this PC to leave from. Empty lets Windows choose.',
+  term: 'Terminal type', enter: 'Enter sends', backspace: 'Backspace sends', echo: 'Local echo', encoding: 'Characters',
+  autoReconnect: 'Reconnect by itself after the connection is lost (counts down first)',
+  connect: 'Connect', save: 'Save', saveConnect: 'Save and connect', cancel: 'Cancel',
+  notBuilt: (name: string) => `${name} comes in a later update of ScadaBench.`,
+  enterChoices: [['cr', 'CR (usual)'], ['crlf', 'CR LF'], ['lf', 'LF']] as [string, string][],
+  backspaceChoices: [['del', 'DEL (usual)'], ['bs', 'Ctrl+H']] as [string, string][],
+  echoChoices: [['auto', 'Automatic'], ['on', 'On'], ['off', 'Off']] as [string, string][],
+  encodingChoices: [['utf-8', 'UTF-8'], ['latin-1', 'Latin-1'], ['cp437', 'CP437 (old DOS)']] as [string, string][],
+};
+
+export const PASTE_COPY = {
+  title: 'Paste several lines?',
+  lines: (count: number, target: string) => `You are pasting ${count} line${count === 1 ? '' : 's'} into ${target}. Each line runs as a command.`,
+  control: 'The text also holds control characters.',
+  send: 'Paste', cancel: 'Cancel',
+};

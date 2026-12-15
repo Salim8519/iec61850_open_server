@@ -58,7 +58,11 @@ func (a *Area) list(w http.ResponseWriter, _ *http.Request) error {
 	for index, info := range infos {
 		tabs[index] = infoObject(info)
 	}
-	httpapi.WriteJSON(w, http.StatusOK, pyjson.NewObject().Set("tabs", tabs))
+	protocols := []any{}
+	for _, protocol := range a.tabs.Protocols() {
+		protocols = append(protocols, protocol)
+	}
+	httpapi.WriteJSON(w, http.StatusOK, pyjson.NewObject().Set("tabs", tabs).Set("protocols", protocols))
 	return nil
 }
 
@@ -115,5 +119,5 @@ func (a *Area) close(w http.ResponseWriter, r *http.Request) error {
 func infoObject(info session.Info) *pyjson.Object {
 	return pyjson.NewObject().Set("id", info.ID).Set("name", info.Name).Set("protocol", info.Protocol).
 		Set("address", info.Address).Set("state", info.State).Set("reason", info.Reason).Set("words", info.Words).
-		Set("epoch", int64(info.Epoch)).Set("view_only", info.ViewOnly).Set("attached", info.Attached)
+		Set("epoch", int64(info.Epoch)).Set("seq", int64(info.Seq)).Set("view_only", info.ViewOnly).Set("attached", info.Attached)
 }

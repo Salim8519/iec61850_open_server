@@ -57,6 +57,11 @@ Binary WebSocket messages. Byte 0 is the type; integers are big-endian unsigned.
 | page → engine | `0x13 FLOW` | drawn offset u64 | Page has drawn up to here; frees credit |
 | page → engine | `0x14 CONTROL` | JSON | Disconnect, Reconnect, Break, host-key answer, view only |
 
+STATE also carries `seq`, the last input number the current connection took or refused: a page
+that starts again (a reload, or taking the tab back from another window) continues after it, so a
+new key is never taken for a resend. A state change sends the output before it first, so the
+device's last words come before "Closed by the device".
+
 Text JSON is used only for STATE and CONTROL, which are rare. Output and input are raw bytes:
 no base64, no per-keystroke JSON.
 

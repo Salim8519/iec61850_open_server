@@ -135,6 +135,7 @@ type Info struct {
 	Reason   string `json:"reason"`
 	Words    string `json:"words"`
 	Epoch    uint32 `json:"epoch"`
+	Seq      uint32 `json:"seq"` // the last input seq of this epoch taken or refused: a new page continues after it
 	ViewOnly bool   `json:"view_only"`
 	Attached bool   `json:"attached"`
 }
@@ -147,8 +148,12 @@ func (s *Session) Info() Info {
 }
 
 func (s *Session) infoLocked() Info {
+	var seq uint32
+	if s.conn != nil && s.conn.epoch == s.epoch {
+		seq = s.conn.consumed
+	}
 	return Info{ID: s.id, Name: s.spec.Name, Protocol: s.spec.Protocol, Address: s.spec.Address, State: s.state,
-		Reason: string(s.reason), Words: s.words, Epoch: s.epoch, ViewOnly: s.viewOnly, Attached: s.sink != nil}
+		Reason: string(s.reason), Words: s.words, Epoch: s.epoch, Seq: seq, ViewOnly: s.viewOnly, Attached: s.sink != nil}
 }
 
 func (s *Session) stateFrameLocked() []byte {

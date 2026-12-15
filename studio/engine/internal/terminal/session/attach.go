@@ -152,15 +152,13 @@ func (a *Attachment) idle(wait time.Duration) bool {
 // collect takes what page a should receive now. Output goes at once after a quiet spell and
 // at most every FlushEvery while busy (or when FlushBytes are waiting), and only within the
 // credit window; when the window is full the next FLOW wakes the sender (TERM-50, TERM-51).
+// A state change first sends the output before it, so "closed by the device" follows the
+// device's last words on the page.
 func (s *Session) collect(a *Attachment) (frames [][]byte, wait time.Duration, stop bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if a.gone {
 		return nil, 0, true
-	}
-	if a.stateSent != s.version {
-		frames = append(frames, wire.State(s.stateFrameLocked()))
-		a.stateSent = s.version
 	}
 	if a.sent < s.ring.start {
 		a.skipped += s.ring.start - a.sent
@@ -175,17 +173,28 @@ func (s *Session) collect(a *Attachment) (frames [][]byte, wait time.Duration, s
 	}
 	clear(s.acks)
 	frames, s.refusals = append(frames, s.refusals...), nil
+	changed := a.stateSent != s.version
+	frames, wait = s.outputLocked(a, frames, changed)
+	if changed {
+		frames = append(frames, wire.State(s.stateFrameLocked()))
+		a.stateSent = s.version
+	}
+	return frames, wait, false
+}
+
+// outputLocked adds the output page a may have now; now skips the flush timer.
+func (s *Session) outputLocked(a *Attachment, frames [][]byte, now bool) ([][]byte, time.Duration) {
 	available := int(s.ring.end - a.sent)
 	room := s.opt.Window
 	if s.drawn < a.sent {
 		room -= int(a.sent - s.drawn)
 	}
 	if available == 0 || room <= 0 {
-		return frames, 0, false
+		return frames, 0
 	}
-	now := s.opt.Now()
-	if quiet := now.Sub(a.lastFlush); available < s.opt.FlushBytes && quiet < s.opt.FlushEvery {
-		return frames, s.opt.FlushEvery - quiet, false
+	at := s.opt.Now()
+	if quiet := at.Sub(a.lastFlush); !now && available < s.opt.FlushBytes && quiet < s.opt.FlushEvery {
+		return frames, s.opt.FlushEvery - quiet
 	}
 	for available > 0 && room > 0 {
 		chunk := s.ring.read(a.sent, min(s.opt.FlushBytes, room, available))
@@ -194,6 +203,6 @@ func (s *Session) collect(a *Attachment) (frames [][]byte, wait time.Duration, s
 		available -= len(chunk)
 		room -= len(chunk)
 	}
-	a.lastFlush = now
-	return frames, 0, false
+	a.lastFlush = at
+	return frames, 0
 }

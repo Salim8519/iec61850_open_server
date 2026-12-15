@@ -36,8 +36,8 @@ the IEDs they reach.
 | --- | --- | --- |
 | TERM-01 | Terminal is a tool in Tools (card and route), not a sixth place. | `studio/tests/frontend/terminalPlace.test.ts::terminal is a tool, not a place` |
 | TERM-02 | The tab strip touches the terminal; nothing sits between them; one status bar below; the terminal takes the remaining height. | `studio/tests/frontend/terminalLayout.test.ts::nothing sits between the tabs and the terminal` |
-| TERM-03 | On this tool the sidebar shows icons with labels (76 px) unless Settings keeps it full; the sessions column (300 px) folds to a 52 px strip; both choices are remembered. | `studio/tests/frontend/terminalLayout.test.ts::sidebar and sessions column fold and are remembered` |
-| TERM-04 | Full view hides sidebar, top bar and sessions column under one dark bar with Exit full view (Esc). | `studio/tests/frontend/terminalLayout.test.ts::full view leaves only the terminal and its bar` |
+| TERM-03 | On this tool the app sidebar shows icons only (72 px, the narrow layout's rule); the sessions column (300 px) folds to a 52 px strip and the fold is remembered. | `studio/tests/frontend/terminalLayout.test.ts::sidebar and sessions column fold and are remembered` |
+| TERM-04 | Full view hides sidebar, top bar and sessions column under the app's full view bar with Exit full view; it is remembered. | `studio/tests/frontend/terminalLayout.test.ts::full view leaves only the terminal and its bar` |
 | TERM-05 | List rows, tabs and the status bar show the protocol badge and the address (`user@host:port`, `host:port` or COM settings) in monospace. | `studio/tests/frontend/terminalIdentity.test.ts::every session shows protocol and address` |
 | TERM-06 | State is words, symbol and border: Connecting dotted, Connected solid, Closed dashed, Failed double; colour never alone. | `studio/tests/frontend/terminalIdentity.test.ts::states differ by words, symbol and border` |
 | TERM-07 | Dark high-contrast (default) and light terminal themes; every terminal colour at least 10:1 (dark) and 6.5:1 (light); forced-colors mode is followed. | `studio/tests/frontend/terminalThemes.test.ts::terminal colours meet their contrast floors` |
@@ -119,6 +119,12 @@ project, credentials, import, recording.
 
 Saved sessions (change 0252): TERM-10 and TERM-12 pass; secret-named keys are refused (the
 Credential Manager half of TERM-13 comes with SSH).
+
+Page (change 0253): TERM-01 to TERM-07, TERM-32 to TERM-34, TERM-63 and TERM-65 have their tests
+in place and passing; the page was driven in Chromium against the composed engine and a test
+device (connect, reload and resume, close and Enter to reconnect, view only, multi-line paste).
+TERM-27 (exit prompt naming sessions) is not built: the packaged window's exit question is the
+browser's own, which cannot list them.
 
 ## Reserved rule IDs
 
