@@ -30,6 +30,10 @@ type Unpausable interface{ Unpausable() }
 // Breaker is implemented by transports that can send a break (serial, Telnet).
 type Breaker interface{ Break() error }
 
+// DeviceEcho is implemented by transports that learn whether the device echoes (Telnet's
+// ECHO option); local echo "auto" follows it.
+type DeviceEcho interface{ DeviceEchoes() bool }
+
 // Size is the terminal window in cells.
 type Size struct{ Cols, Rows int }
 
@@ -54,6 +58,9 @@ type Spec struct {
 	Address  string // as shown: "10.0.0.1:23", "admin@10.0.0.2:22", "COM3 9600 8N1"
 	Keys     keys.Settings
 	Dial     DialFunc
+	// EchoFollowsDevice shows typed text locally while the device does not echo it, on
+	// transports that know (Telnet with local echo "auto"); otherwise Keys.Echo decides.
+	EchoFollowsDevice bool
 	// AutoReconnect reconnects after a lost connection, after a countdown the page shows
 	// (TERM-24); off by default.
 	AutoReconnect bool

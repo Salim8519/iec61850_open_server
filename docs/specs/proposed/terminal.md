@@ -132,6 +132,12 @@ their tests in place and passing against an in-process SSH server; the page was 
 export them with PuTTYgen until the PuTTY import of TERM-15), agent, forwarding. Not yet run
 against real devices or on Windows.
 
+Telnet (change 0255): TERM-43 has its named test in place and passing (codec tables from the RFCs,
+a real socket and the engine's WebSocket); TERM-23's Telnet NOP is a per-session option, off by
+default; local echo "auto" follows the device's ECHO option. The Telnet decoder and the page-frame
+decoder were fuzzed 10 minutes each. Not yet run against a real device or on Windows; PuTTY's
+local line editing is not built.
+
 ## Reserved rule IDs
 
 | Prefix | Rules |

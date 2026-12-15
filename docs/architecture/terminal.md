@@ -127,15 +127,16 @@ code and its words:
 Sleep is detected by a monotonic-vs-wall clock jump on the SSH keep-alive tick.
 Windows socket errors are named from their Winsock codes (`dial/errno_windows.go`).
 
-Local echo `auto` is on for raw TCP and off for SSH, as PuTTY does; Telnet will follow the
-device's ECHO option. PuTTY's local line editing for raw and Telnet is planned with phase 3.
+Local echo `auto` is on for raw TCP and off for SSH, as PuTTY does; on Telnet it is on exactly
+while the device has not agreed to ECHO (`session.DeviceEcho`, change 0255). PuTTY's local line
+editing for raw and Telnet is not built.
 
 ## Transports
 
 | Package | Library | Notes |
 | --- | --- | --- |
 | `terminal/ssh` | `x/crypto/ssh` | Password, keyboard-interactive and key file sign-in; PTY request with `TERM`, size, erase key and UTF-8 mode; `window-change`; RFC 4335 break; keep-alive `keepalive@openssh.com` 30 s x 3; agent off; host keys via `knownhosts` file in app data, asking for the trusted key type; modern algorithms only unless the session allows old ones; agreed algorithms read from the server's clear KEXINIT for the status bar. No `.ppk` reader yet |
-| `terminal/telnet` | own codec | RFC 854/855/857/858/1091/1073/856, IAC doubling, CR NUL / CR LF per setting, Active/Passive start, NOP keep-alive |
+| `terminal/telnet` | own codec | RFC 854/855/857/858/1091/1073/856 with RFC 1143 states (no loops); asks WILL NAWS, WILL TTYPE, DO ECHO, WILL/DO SGA (Active at once, Passive after the device's first negotiation), accepts BINARY both ways, refuses the rest; IAC doubled both ways; CR alone sent as CR NUL unless binary, CR NUL read as CR; TTYPE answered with the session's type; NAWS on agreement and resize; IAC BRK; optional IAC NOP keep-alive. Reads never wait for a write: answers and NOPs go from their own goroutine. DM/Synch, NEW-ENVIRON and LINEMODE are not used |
 | `terminal/serial` | `go.bug.st/serial` | Line settings, DTR/RTS, Break, port list with USB VID/PID/serial number, unplug detection and same-adapter reopen |
 | `terminal/rawtcp` | `net` | Bytes unchanged |
 | `terminal/dial` | `net.Dialer` | Binds the chosen card address (ADR-0123, like the SCADA master), 10 s timeout, TCP keep-alive 15 s, `TCP_NODELAY` |
@@ -154,13 +155,15 @@ Project key `terminal`, Go engine only (as `snmp`, ADR-0092): kept by `project/s
     "host": "10.10.1.22", "port": 22, "user": "admin", "auth": "password",
     "ied": "IED_BAY1", "card": "", "term": "xterm-256color",
     "enter": "cr", "backspace": "del", "echo": "auto", "encoding": "utf-8",
-    "keepalive_s": 30, "legacy_algorithms": false, "auto_reconnect": false
+    "legacy_algorithms": false, "auto_reconnect": false
   }]
 }
 ```
 
-Serial sessions use `port`, `usb_serial`, `baud`, `data_bits`, `parity`, `stop_bits`, `flow`,
-`dtr`, `rts` instead of host fields. Unknown fields are kept as written. No secret field exists;
+Telnet sessions add `telnet_mode` (`active` default, `passive`) and `keepalive_s` (seconds
+between NOPs, 0 for none, at most 3600); SSH's keep-alive is fixed at 30 s. Serial sessions use
+`port`, `usb_serial`, `baud`, `data_bits`, `parity`, `stop_bits`, `flow`, `dtr`, `rts` instead of
+host fields. Unknown fields are kept as written. No secret field exists;
 the validator rejects any key named like a secret.
 
 Edits are one item at a time (`POST/PUT/DELETE /api/v1/terminal/saved/sessions/{id}` and

@@ -64,3 +64,29 @@ func TestTheSchemaHasNoSecretField(t *testing.T) {
 		}
 	}
 }
+
+// Telnet starts Active unless the session asks for Passive; the NOP keep-alive is off unless
+// set, up to an hour; local echo "auto" follows the device.
+func TestTelnetStartAndKeepAlive(t *testing.T) {
+	telnet, err := Check(Session{Protocol: "telnet", Host: "relay-7"})
+	if err != nil || telnet.TelnetMode != "active" || telnet.KeepAlive != 0 || !telnet.EchoFollowsDevice() || telnet.Keys().Echo {
+		t.Fatalf("%+v %v", telnet, err)
+	}
+	passive, err := Check(Session{Protocol: "telnet", Host: "relay-7", TelnetMode: "passive", KeepAlive: 60, Echo: "on"})
+	if err != nil || passive.TelnetMode != "passive" || passive.EchoFollowsDevice() || !passive.Keys().Echo {
+		t.Fatalf("%+v %v", passive, err)
+	}
+	ssh, _ := Check(Session{Protocol: "ssh", Host: "a"})
+	if ssh.TelnetMode != "" || ssh.EchoFollowsDevice() {
+		t.Fatalf("telnet fields on ssh: %+v", ssh)
+	}
+	for want, s := range map[string]Session{
+		"Telnet start must": {Protocol: "telnet", Host: "a", TelnetMode: "lazy"},
+		"Keep-alive must":   {Protocol: "telnet", Host: "a", KeepAlive: 3601},
+		"from 0 (off)":      {Protocol: "telnet", Host: "a", KeepAlive: -1},
+	} {
+		if _, err := Check(s); err == nil || !strings.Contains(err.Error(), want) {
+			t.Fatalf("%+v: %v", s, err)
+		}
+	}
+}

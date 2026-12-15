@@ -1,10 +1,12 @@
 package session
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"math/rand"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -167,4 +169,42 @@ func TestLocalEchoShowsWrittenInput(t *testing.T) {
 	_ = p.send(epoch, 1, "AT\r")
 	p.until("echo", func() bool { return string(p.out) == "AT\r\n" })
 	eventually(t, "device", func() bool { return device.text() == "AT\r\n" })
+}
+
+// echoingTransport says whether the device echoes, as Telnet's ECHO option does.
+type echoingTransport struct {
+	Transport
+	echoes *atomic.Bool
+}
+
+func (e *echoingTransport) DeviceEchoes() bool { return e.echoes.Load() }
+
+// Local echo "auto" on Telnet shows typed text only while the device does not echo it.
+func TestLocalEchoFollowsTheDevice(t *testing.T) {
+	l := newLab()
+	s := newTestSession(t, l, Options{})
+	echoes := &atomic.Bool{}
+	s.spec.EchoFollowsDevice = true
+	s.spec.Dial = func(ctx context.Context, size Size, ask Asker) (Transport, error) {
+		transport, err := l.dial(ctx, size, ask)
+		if err != nil {
+			return nil, err
+		}
+		return &echoingTransport{Transport: transport, echoes: echoes}, nil
+	}
+	p := attach(t, s, 0)
+	epoch, _ := s.Connect()
+	device := collect(l.device(t))
+	p.untilState(Connected)
+	_ = p.send(epoch, 1, "a")
+	p.until("local echo", func() bool { return string(p.out) == "a" })
+	echoes.Store(true)
+	_ = p.send(epoch, 2, "b")
+	eventually(t, "device", func() bool { return device.text() == "ab" })
+	p.until("ack", func() bool { return p.acks[epoch] == 2 })
+	time.Sleep(20 * time.Millisecond)
+	p.until("queued frames", func() bool { return len(p.frames) == 0 })
+	if string(p.out) != "a" {
+		t.Fatalf("echoed while the device echoes: %q", p.out)
+	}
 }

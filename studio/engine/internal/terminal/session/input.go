@@ -143,8 +143,17 @@ func (s *Session) wrote(c *connection, job inputJob) {
 		}
 	}
 	s.acks[c.epoch] = job.seq
-	if s.spec.Keys.Echo {
+	if s.localEcho(c) {
 		s.ring.append(keys.EchoOf(job.data))
 	}
 	s.wakeLocked()
+}
+
+// localEcho says whether typed text is shown by ScadaBench: as the session's setting, or
+// while the device does not echo when the setting follows the device.
+func (s *Session) localEcho(c *connection) bool {
+	if device, ok := c.transport.(DeviceEcho); ok && s.spec.EchoFollowsDevice {
+		return !device.DeviceEchoes()
+	}
+	return s.spec.Keys.Echo
 }

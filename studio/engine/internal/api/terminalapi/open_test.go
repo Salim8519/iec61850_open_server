@@ -48,7 +48,7 @@ func TestConnectWithoutASavedSession(t *testing.T) {
 		Protocols []string
 	}
 	s.call(http.MethodGet, Prefix+"/tabs", "", &list)
-	if len(list.Tabs) != 0 || strings.Join(list.Protocols, ",") != "ssh,tcp" {
+	if len(list.Tabs) != 0 || strings.Join(list.Protocols, ",") != "ssh,telnet,tcp" {
 		t.Fatalf("tabs left: %v, protocols %v", list.Tabs, list.Protocols)
 	}
 }
@@ -57,7 +57,7 @@ func TestBadSessionsAreAnsweredInWords(t *testing.T) {
 	s := newStudio(t)
 	cases := map[string]string{
 		`{"protocol": "tcp", "host": "10.0.0.1"}`:                "Port must be",
-		`{"protocol": "telnet", "host": "10.0.0.1"}`:             "Telnet sessions are not available in this build yet",
+		`{"protocol": "serial"}`:                                 "Serial sessions are not available in this build yet",
 		`{"protocol": "ssh", "host": "10.0.0.1", "auth": "key"}`: "Choose the private key file",
 		`{"protocol": "tcp", "host": "a b", "port": 1}`:          "is not an address",
 		`"just text"`: `Send {"session"`,

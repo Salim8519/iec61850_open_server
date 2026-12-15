@@ -39,6 +39,8 @@ type Session struct {
 	Auth          string `json:"auth,omitempty"`              // SSH: password (also keyboard-interactive) or key
 	KeyFile       string `json:"key_file,omitempty"`          // SSH: private key file on this PC (the file, never its text)
 	Legacy        bool   `json:"legacy_algorithms,omitempty"` // SSH: allow old algorithms (TERM-42)
+	TelnetMode    string `json:"telnet_mode,omitempty"`       // Telnet: active (default) or passive
+	KeepAlive     int    `json:"keepalive_s,omitempty"`       // Telnet: seconds between NOPs, 0 for none
 
 	// SecretName is the Credential Manager entry for this session's remembered password or
 	// passphrase; set by the engine for a session saved in the open project, never stored.
@@ -47,6 +49,12 @@ type Session struct {
 
 // AuthChoices are the SSH sign-in choices, the default first.
 var AuthChoices = []string{"password", "key"}
+
+// TelnetModes are the Telnet start choices, the default first.
+var TelnetModes = []string{"active", "passive"}
+
+// MaxKeepAlive is the longest keep-alive interval, in seconds.
+const MaxKeepAlive = 3600
 
 // Check fills defaults and returns the session ready to use, or an error in words.
 func Check(s Session) (Session, error) {
@@ -74,6 +82,9 @@ func Check(s Session) (Session, error) {
 		return s, err
 	}
 	if err := checkAuth(&s); err != nil {
+		return s, err
+	}
+	if err := checkTelnet(&s); err != nil {
 		return s, err
 	}
 	if s.Term == "" {
@@ -111,11 +122,32 @@ func (s Session) Address() string {
 func (s Session) Target() string { return net.JoinHostPort(s.Host, strconv.Itoa(s.Port)) }
 
 // Keys are the session's key settings; local echo "auto" is on for raw TCP (as PuTTY's raw
-// mode) and off where the device echoes.
+// mode) and off for SSH, where the device echoes. Telnet's "auto" follows the device's ECHO
+// option instead (EchoFollowsDevice).
 func (s Session) Keys() keys.Settings {
 	echo := s.Echo == "on" || (s.Echo == "auto" && s.Protocol == "tcp")
 	settings, _ := keys.Parse(s.Enter, s.Backspace, s.Encoding, echo)
 	return settings
+}
+
+// EchoFollowsDevice says whether local echo is on exactly while the device does not echo.
+func (s Session) EchoFollowsDevice() bool { return s.Echo == "auto" && s.Protocol == "telnet" }
+
+// checkTelnet fills and checks the Telnet fields; other protocols keep them as written.
+func checkTelnet(s *Session) error {
+	if s.Protocol != "telnet" {
+		return nil
+	}
+	if s.TelnetMode == "" {
+		s.TelnetMode = TelnetModes[0]
+	}
+	if !oneOf(s.TelnetMode, TelnetModes) {
+		return fmt.Errorf("Telnet start must be active or passive")
+	}
+	if s.KeepAlive < 0 || s.KeepAlive > MaxKeepAlive {
+		return fmt.Errorf("Keep-alive must be from 0 (off) to %d seconds", MaxKeepAlive)
+	}
+	return nil
 }
 
 // checkAuth fills and checks the SSH sign-in fields; other protocols keep them as written.

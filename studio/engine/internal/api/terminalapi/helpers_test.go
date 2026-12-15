@@ -27,6 +27,7 @@ import (
 	"studio-engine/internal/terminal/saved"
 	"studio-engine/internal/terminal/session"
 	terminalssh "studio-engine/internal/terminal/ssh"
+	"studio-engine/internal/terminal/telnet"
 	"studio-engine/internal/terminal/wire"
 	"studio-engine/internal/testutil"
 )
@@ -88,6 +89,9 @@ func newStudio(t *testing.T) *studio {
 	tabs := manager.New(manager.Dialers{
 		"tcp": func(s saved.Session) session.DialFunc { return rawtcp.Dialer(s.Target(), s.Card) },
 		"ssh": func(s saved.Session) session.DialFunc { return terminalssh.Dialer(s, sshOptions) },
+		"telnet": func(s saved.Session) session.DialFunc {
+			return telnet.Dialer(s.Target(), s.Card, telnet.Options{Term: s.Term, Passive: s.TelnetMode == "passive"})
+		},
 	}, session.Options{})
 	server, err := httpapi.New(httpapi.Config{Token: launchToken, SecretKey: "secret", License: g,
 		Routes: New(tabs, project, secrets, "").Routes()})

@@ -11,6 +11,7 @@ export type SessionFields = {
   id?: string; folder?: string; name?: string; protocol: Protocol; host?: string; port?: number; user?: string;
   card?: string; term?: string; enter?: string; backspace?: string; echo?: string; encoding?: string;
   auto_reconnect?: boolean; auth?: 'password' | 'key'; key_file?: string; legacy_algorithms?: boolean;
+  telnet_mode?: 'active' | 'passive'; keepalive_s?: number;
   [key: string]: unknown;
 };
 

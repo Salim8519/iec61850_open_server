@@ -69,6 +69,13 @@ Proof:
   ("Waiting for COM5") and replug of the same adapter (TERM-25), busy port message.
 - TERM-35: table of Enter/Backspace/encoding settings to exact bytes, for every protocol.
 
+Status: Telnet done (change 0255): codec tables (every request and refusal, IAC IAC both ways,
+splits at every byte, CR NUL, CR LF and binary, NAWS on resize, Active and Passive), a real-socket
+test, an end-to-end test through the WebSocket and 10-minute fuzz runs of the Telnet and frame
+decoders. The fuzz seeds are in the tests; the generated corpus stays in the Go cache, and any
+failing input would be written to `testdata`. Serial follows. Still to do on the owner's PC: one
+relay or switch over Telnet, compared with PuTTY.
+
 ## Phase 4: the page
 
 Build the frontend files listed in the design, the lazy xterm.js chunk, the Vite `ws: true`

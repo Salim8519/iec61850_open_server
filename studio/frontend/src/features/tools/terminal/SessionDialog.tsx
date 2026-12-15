@@ -34,6 +34,7 @@ export function SessionDialog({ initial, editing, folders, folder, built, save, 
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
   const ssh = draft.protocol === 'ssh';
+  const telnet = draft.protocol === 'telnet';
   const set = (changes: Partial<Draft>) => { setDraft(current => ({ ...current, ...changes })); setError(''); };
   const protocol = PROTOCOLS.find(item => item.id === draft.protocol)!;
   const ready = built.includes(draft.protocol);
@@ -42,7 +43,7 @@ export function SessionDialog({ initial, editing, folders, folder, built, save, 
     task().then(close, (reason: Error) => { setError(reason.message); setBusy(false); });
   };
   const fields = () => fieldsOf(draft);
-  const select = (label: string, key: 'enter' | 'backspace' | 'echo' | 'encoding', choices: [string, string][]) =>
+  const select = (label: string, key: 'enter' | 'backspace' | 'echo' | 'encoding' | 'telnet_mode', choices: [string, string][]) =>
     <label className="terminal-field"><span>{label}</span>
       <select value={(draft[key] as string | undefined) ?? choices[0][0]} onChange={event => set({ [key]: event.target.value })}>
         {choices.map(([value, words]) => <option key={value} value={value}>{words}</option>)}</select></label>;
@@ -99,10 +100,14 @@ export function SessionDialog({ initial, editing, folders, folder, built, save, 
           <label className="terminal-field"><span>{DIALOG_COPY.term}</span>
             <input className="mono" value={draft.term ?? ''} placeholder="xterm-256color"
               onChange={event => set({ term: event.target.value })} /></label>
-          {select(DIALOG_COPY.enter, 'enter', DIALOG_COPY.enterChoices)}
+          {select(DIALOG_COPY.enter, 'enter', telnet ? DIALOG_COPY.telnetEnterChoices : DIALOG_COPY.enterChoices)}
           {select(DIALOG_COPY.backspace, 'backspace', DIALOG_COPY.backspaceChoices)}
           {select(DIALOG_COPY.echo, 'echo', DIALOG_COPY.echoChoices)}
           {select(DIALOG_COPY.encoding, 'encoding', DIALOG_COPY.encodingChoices)}
+          {telnet && select(DIALOG_COPY.telnetMode, 'telnet_mode', DIALOG_COPY.telnetModeChoices)}
+          {telnet && <label className="terminal-field"><span>{DIALOG_COPY.keepAlive}</span>
+            <input type="number" min={0} max={3600} value={draft.keepalive_s ?? 0} title={DIALOG_COPY.keepAliveHint}
+              onChange={event => set({ keepalive_s: Math.max(0, Math.trunc(Number(event.target.value)) || 0) })} /></label>}
         </div>
         <label className="terminal-check"><input type="checkbox" checked={!!draft.auto_reconnect}
           onChange={event => set({ auto_reconnect: event.target.checked })} />{DIALOG_COPY.autoReconnect}</label>

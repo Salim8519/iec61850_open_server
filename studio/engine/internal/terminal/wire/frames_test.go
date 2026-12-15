@@ -77,10 +77,38 @@ func TestMalformedFramesAreRefusedWithoutPanic(t *testing.T) {
 	}
 }
 
+// FuzzDecode feeds any page frame: Decode never panics, refuses with ErrMalformed, and what
+// it accepts keeps the frame's promises (phase-3 proof).
 func FuzzDecode(f *testing.F) {
 	f.Add([]byte{TypeInput, 0, 0, 0, 1, 0, 0, 0, 1, 'x'})
 	f.Add([]byte{TypeControl, '{', '}'})
+	f.Add([]byte{TypeResize, 0, 80, 0, 24})
+	f.Add([]byte{TypeFlow, 0, 0, 0, 0, 0, 0, 1, 0})
+	f.Add(append([]byte{TypeControl}, `{"op":"answer","id":"q1","choice":"trust","answers":["x"],"remember":true}`...))
 	f.Fuzz(func(t *testing.T, frame []byte) {
-		_, _ = Decode(frame)
+		decoded, err := Decode(frame)
+		if err != nil {
+			if !errors.Is(err, ErrMalformed) {
+				t.Fatalf("error %v is not ErrMalformed", err)
+			}
+			return
+		}
+		switch value := decoded.(type) {
+		case Input:
+			if len(value.Data) == 0 || len(value.Data) != len(frame)-9 {
+				t.Fatalf("input of %d bytes from a %d-byte frame", len(value.Data), len(frame))
+			}
+		case Resize:
+			if value.Cols == 0 || value.Rows == 0 {
+				t.Fatal("zero size accepted")
+			}
+		case Control:
+			if !controls[value.Op] {
+				t.Fatalf("unknown control %q accepted", value.Op)
+			}
+		case Flow:
+		default:
+			t.Fatalf("decoded %T", decoded)
+		}
 	})
 }

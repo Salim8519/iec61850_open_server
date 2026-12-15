@@ -2,6 +2,7 @@ package app
 
 import (
 	"path/filepath"
+	"time"
 
 	"studio-engine/internal/api"
 	"studio-engine/internal/api/terminalapi"
@@ -11,6 +12,7 @@ import (
 	"studio-engine/internal/terminal/saved"
 	"studio-engine/internal/terminal/session"
 	"studio-engine/internal/terminal/ssh"
+	"studio-engine/internal/terminal/telnet"
 )
 
 // wireTerminal builds the Go-only Terminal tool (ADR-0154). Its tabs live in the engine, not in
@@ -24,6 +26,10 @@ func (e *Engine) wireTerminal() []api.Route {
 	dialers := manager.Dialers{
 		"tcp": func(s saved.Session) session.DialFunc { return rawtcp.Dialer(s.Target(), s.Card) },
 		"ssh": func(s saved.Session) session.DialFunc { return ssh.Dialer(s, sshOptions) },
+		"telnet": func(s saved.Session) session.DialFunc {
+			return telnet.Dialer(s.Target(), s.Card, telnet.Options{Term: s.Term, Passive: s.TelnetMode == "passive",
+				KeepAlive: time.Duration(s.KeepAlive) * time.Second})
+		},
 	}
 	e.Terminal = manager.New(dialers, session.Options{Logf: e.options.Logf})
 	return terminalapi.New(e.Terminal, e.Projects, secrets, e.options.AdminOrigin).Routes()
