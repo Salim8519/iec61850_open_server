@@ -14,6 +14,7 @@ to real IEDs from Tools with a confirmation (ADR-0057).
 | [Find IEDs](../find-ieds.md) (promoted) | Scan a previewed range for port 102 and identify devices | `FIND` |
 | [Traffic inspector](traffic-inspector.md) | GOOSE/SV timelines, late/missing frames, pcap | `INSPECT` |
 | [Gateway simulator](../gateway.md) (promoted) | IEC 104, Modbus TCP, DNP3 toward a SCADA master | `GW` |
+| [Terminal](terminal.md) | SSH, Telnet, serial and raw TCP sessions saved in the project (ADR-0154, planned 2026-12-15) | `TERM` |
 
 A proposed specification fixes **what** a large feature must do before any code is
 written, so that the implementation follows an agreed contract instead of being
@@ -71,3 +72,4 @@ Decisions already taken by the owner for this roadmap:
 | `HEALTH` | Station health |
 | `SV` | Sampled Values |
 | `TMODE` | Test mode |
+| `TERM` | Terminal (Tools) |
