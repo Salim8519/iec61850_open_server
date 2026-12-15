@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -18,6 +19,7 @@ import (
 	"github.com/coder/websocket"
 
 	"studio-engine/internal/httpapi"
+	"studio-engine/internal/pyjson"
 	"studio-engine/internal/terminal/manager"
 	"studio-engine/internal/terminal/rawtcp"
 	"studio-engine/internal/terminal/saved"
@@ -32,6 +34,32 @@ type gate struct{ licensed atomic.Bool }
 
 func (*gate) Enforced() bool   { return true }
 func (g *gate) Licensed() bool { return g.licensed.Load() }
+
+// memoryProjects is an open project held in memory.
+type memoryProjects struct {
+	mu      sync.Mutex
+	section *pyjson.Object
+}
+
+func (*memoryProjects) Current() *pyjson.Object {
+	return pyjson.NewObject().Set("name", "Untitled substation")
+}
+
+func (p *memoryProjects) Terminal() *pyjson.Object {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.section
+}
+
+func (p *memoryProjects) UpdateTerminal(change func(*pyjson.Object) (*pyjson.Object, error)) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	next, err := change(p.section)
+	if err == nil {
+		p.section = next
+	}
+	return err
+}
 
 // studio is the engine's HTTP front with only the terminal routes, as the browser meets it.
 type studio struct {
@@ -50,7 +78,7 @@ func newStudio(t *testing.T) *studio {
 		return rawtcp.Dialer(s.Target(), s.Card)
 	}}, session.Options{})
 	server, err := httpapi.New(httpapi.Config{Token: launchToken, SecretKey: "secret", License: g,
-		Routes: New(tabs, "").Routes()})
+		Routes: New(tabs, &memoryProjects{}, "").Routes()})
 	if err != nil {
 		t.Fatal(err)
 	}

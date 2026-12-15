@@ -130,9 +130,12 @@ func restoredProject(raw *pyjson.Object, migrated any, imported []*pyjson.Object
 	restored := pyjson.NewObject().Set("id", id).Set("name", name).Set("ieds", ieds).Set("diagram", diagram).
 		Set("sources", sources).Set("scenarios", scenarios).Set("test_panel", panel).
 		Set("network", network).Set("gateway", gatewaySection)
-	// The Go-only SNMP devices section (ADR-0092) is kept as stored; the SNMP service checks it.
-	if section, isObject := pyval.Lookup(raw, "snmp", nil).(*pyjson.Object); isObject {
-		restored.Set("snmp", pyval.DeepCopy(section))
+	// The Go-only SNMP devices (ADR-0092) and Terminal sessions (ADR-0154) sections are kept
+	// as stored; their services check them.
+	for _, key := range []string{"snmp", "terminal"} {
+		if section, isObject := pyval.Lookup(raw, key, nil).(*pyjson.Object); isObject {
+			restored.Set(key, pyval.DeepCopy(section))
+		}
 	}
 	return restored, nil
 }

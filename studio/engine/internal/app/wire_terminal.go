@@ -15,5 +15,5 @@ import (
 func (e *Engine) wireTerminal() []api.Route {
 	dialers := manager.Dialers{"tcp": func(s saved.Session) session.DialFunc { return rawtcp.Dialer(s.Target(), s.Card) }}
 	e.Terminal = manager.New(dialers, session.Options{Logf: e.options.Logf})
-	return terminalapi.New(e.Terminal, e.options.AdminOrigin).Routes()
+	return terminalapi.New(e.Terminal, e.Projects, e.options.AdminOrigin).Routes()
 }

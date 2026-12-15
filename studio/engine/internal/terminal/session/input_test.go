@@ -78,6 +78,7 @@ func TestInputForAnOldConnectionIsNeverSent(t *testing.T) {
 	p.untilState(Connected)
 	_ = p.send(first, 1, "show version\r")
 	p.until("ack 1", func() bool { return p.acks[first] == 1 })
+	eventually(t, "the device to read the command", func() bool { return oldDevice.text() == "show version\r" })
 	s.Disconnect()
 	p.untilState(Closed)
 	_ = p.send(first, 2, "reload\r") // typed after the connection closed
@@ -93,7 +94,9 @@ func TestInputForAnOldConnectionIsNeverSent(t *testing.T) {
 	if p.refused[0] != refusedNotConnect || p.refused[1] != refusedOld || p.acks[first] != 1 {
 		t.Fatalf("refused %v acks %v", p.refused, p.acks)
 	}
-	if oldDevice.text() != "show version\r" || newDevice.text() != "x" {
+	// The pipe's write returns before the collector stores the bytes: wait for it.
+	eventually(t, "the device to read x", func() bool { return newDevice.text() == "x" })
+	if oldDevice.text() != "show version\r" {
 		t.Fatalf("old device %q, new device %q", oldDevice.text(), newDevice.text())
 	}
 	if second != first+1 {
@@ -131,6 +134,7 @@ func TestViewOnlySendsNothing(t *testing.T) {
 	s.SetViewOnly(false)
 	_ = p.send(epoch, 2, "y")
 	p.until("ack", func() bool { return p.acks[epoch] == 2 })
+	eventually(t, "the device to read y", func() bool { return device.text() != "" })
 	if device.text() != "y" || p.refused[0] != refusedViewOnly || p.refused[1] != refusedViewOnly {
 		t.Fatalf("device %q refused %v", device.text(), p.refused)
 	}

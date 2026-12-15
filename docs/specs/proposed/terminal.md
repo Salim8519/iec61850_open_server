@@ -117,6 +117,9 @@ TERM-21, TERM-22, TERM-30, TERM-31, TERM-35, TERM-36, TERM-45, TERM-46, TERM-50,
 TERM-52, TERM-60, TERM-61, TERM-64. Not yet built: the page, SSH, Telnet, serial, saving in the
 project, credentials, import, recording.
 
+Saved sessions (change 0252): TERM-10 and TERM-12 pass; secret-named keys are refused (the
+Credential Manager half of TERM-13 comes with SSH).
+
 ## Reserved rule IDs
 
 | Prefix | Rules |

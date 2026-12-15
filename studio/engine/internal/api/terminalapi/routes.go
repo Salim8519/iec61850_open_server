@@ -1,6 +1,6 @@
 // Package terminalapi serves the Go-only Terminal tool (ADR-0154) under /api/v1/terminal:
 // the tab list, opening and closing tabs, socket tokens, and the WebSocket that carries a
-// tab's frames. Every route passes the shared security order first (403, 401, 402); the
+// tab's frames, and the sessions saved in the open project. Every route passes the shared security order first (403, 401, 402); the
 // socket also needs a one-time token and an exact same-origin Origin (TERM-60). The frozen
 // Python engine answers these routes 404, so the page hides the tool.
 package terminalapi
@@ -26,12 +26,13 @@ const Prefix = "/api/v1/terminal"
 // Area is the Terminal tool's routes.
 type Area struct {
 	tabs        *manager.Manager
+	projects    Projects
 	adminOrigin string // the dev page's origin; "" in the packaged app (same origin only)
 }
 
 // New returns the area. adminOrigin is the engine's AdminOrigin.
-func New(tabs *manager.Manager, adminOrigin string) *Area {
-	return &Area{tabs: tabs, adminOrigin: strings.TrimRight(adminOrigin, "/")}
+func New(tabs *manager.Manager, projects Projects, adminOrigin string) *Area {
+	return &Area{tabs: tabs, projects: projects, adminOrigin: strings.TrimRight(adminOrigin, "/")}
 }
 
 // GoOnly reports whether a route key ("GET /api/v1/...") belongs to this area.
@@ -42,13 +43,13 @@ func GoOnly(key string) bool {
 
 // Routes lists every route of the tool.
 func (a *Area) Routes() []api.Route {
-	return []api.Route{
+	return append([]api.Route{
 		{Method: http.MethodGet, Pattern: Prefix + "/tabs", Handler: httpapi.Handle(a.list)},
 		{Method: http.MethodPost, Pattern: Prefix + "/tabs", Handler: httpapi.Handle(a.open)},
 		{Method: http.MethodPost, Pattern: Prefix + "/tabs/{tab_id}/attach", Handler: httpapi.Handle(a.attach)},
 		{Method: http.MethodDelete, Pattern: Prefix + "/tabs/{tab_id}", Handler: httpapi.Handle(a.close)},
 		{Method: http.MethodGet, Pattern: Prefix + "/socket", Handler: http.HandlerFunc(a.socket)},
-	}
+	}, a.savedRoutes()...)
 }
 
 func (a *Area) list(w http.ResponseWriter, _ *http.Request) error {

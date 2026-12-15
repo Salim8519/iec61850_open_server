@@ -108,7 +108,7 @@ func stepLabel(keys []string) string {
 	for _, named := range []struct{ key, words string }{
 		{"ieds", "IED change"}, {"diagram", "diagram change"}, {"gateway", "gateway change"},
 		{"test_panel", "Test page change"}, {"sources", "test value change"}, {"scenarios", "sequence change"},
-		{"snmp", "SNMP change"}, {"name", "project name change"},
+		{"snmp", "SNMP change"}, {"terminal", "Terminal session change"}, {"name", "project name change"},
 	} {
 		if has[named.key] {
 			return named.words

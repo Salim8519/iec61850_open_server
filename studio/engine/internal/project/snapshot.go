@@ -16,12 +16,12 @@ func NewProject(id string) *pyjson.Object {
 }
 
 // Snapshot is ProjectService.snapshot: the public project without SCL sources, runtime
-// models and the gateway point list, with signal counts, the migration notice (nil when
+// models, the gateway point list and the Go-only SNMP and Terminal sections, with signal counts, the migration notice (nil when
 // none), the session id and the revision.
 func Snapshot(project, notice *pyjson.Object, sessionID string, revision int64) *pyjson.Object {
 	result := pyjson.NewObject()
 	for _, key := range project.Keys() {
-		if key == "ieds" || key == "sources" || key == "gateway" || key == "snmp" {
+		if key == "ieds" || key == "sources" || key == "gateway" || key == "snmp" || key == "terminal" {
 			continue
 		}
 		value, _ := project.Get(key)

@@ -152,7 +152,14 @@ Project key `terminal`, Go engine only (as `snmp`, ADR-0092): kept by `project/s
 
 Serial sessions use `port`, `usb_serial`, `baud`, `data_bits`, `parity`, `stop_bits`, `flow`,
 `dtr`, `rts` instead of host fields. Unknown fields are kept as written. No secret field exists;
-the validator rejects any key named like a secret. Host keys are in
+the validator rejects any key named like a secret.
+
+Edits are one item at a time (`POST/PUT/DELETE /api/v1/terminal/saved/sessions/{id}` and
+`.../folders/{id}`), applied by `saved.PutSession`/`DeleteSession`/`PutFolder`/`DeleteFolder`
+inside `Service.UpdateTerminal` under the project mutation lock. Entries this build cannot use
+(a newer protocol, a hand edit) are listed with `problem` and stay stored byte for byte while
+other entries change. Deleting a folder deletes its sessions; the page asks first and Undo
+brings them back. Host keys are in
 `<data>/terminal/known_hosts`. Remembered secrets are Credential Manager entries named
 `ScadaBench/terminal/<project-id>/<session-id>`, created and removed by `terminal/creds`
 (`creds_windows.go`; other systems answer "not available").
