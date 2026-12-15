@@ -35,7 +35,7 @@ func TestOneFailingSessionLeavesTheOthers(t *testing.T) {
 
 // A dialer that panics is caught the same way.
 func TestAPanickingDialerFailsOnlyItsTab(t *testing.T) {
-	s := New("t9", Spec{Protocol: "tcp", Address: "x:1", Dial: func(context.Context, Size) (Transport, error) {
+	s := New("t9", Spec{Protocol: "tcp", Address: "x:1", Dial: func(context.Context, Size, Asker) (Transport, error) {
 		panic("bad dialer")
 	}}, Options{})
 	p := attach(t, s, 0)

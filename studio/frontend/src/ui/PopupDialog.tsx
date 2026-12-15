@@ -8,7 +8,12 @@ export function PopupDialog({ title, label, busy = false, close, children, wide 
   title: ReactNode; label: string; busy?: boolean; close: () => void; children: ReactNode; wide?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { dialog.current?.showModal(); }, []);
+  useEffect(() => {
+    dialog.current?.showModal();
+    // showModal focuses the first control (the X); React's autoFocus ran while the dialog was still
+    // closed, so a field or button that should take the keys is marked data-autofocus instead.
+    dialog.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+  }, []);
   return <dialog ref={dialog} className={`popup-dialog${wide ? ' wide' : ''}`} aria-label={label}
     onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
     <div className="popup-head"><h2>{title}</h2>

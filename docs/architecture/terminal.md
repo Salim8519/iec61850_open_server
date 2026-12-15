@@ -99,9 +99,13 @@ no base64, no per-keystroke JSON.
 
 ## Session states
 
-`Connecting → Connected → Closed | Failed`, plus `WaitingForPort` (serial unplugged) and
-`AskingHostKey` (SSH first contact or changed key). Every transition to Closed or Failed carries
-one reason code and its words:
+`Connecting → Connected → Closed | Failed`, plus `WaitingForPort` (serial unplugged). While
+connecting, a question may be open (STATE `ask`: `hostkey_new`, `hostkey_changed` or `secret`
+with its prompts); the page answers with CONTROL `{"op": "answer", "id", "choice", "answers",
+"remember"}` and the connect limit is paused until then (`session/ask.go`). A session with
+`auto_reconnect` counts down after a lost link (STATE `retry_at`, 5/10/20/30 s, at most 30 tries,
+`session/retry.go`); Disconnect stops it. Every transition to Closed or Failed carries one reason
+code and its words:
 
 | Code | Words |
 | --- | --- |
@@ -120,7 +124,7 @@ one reason code and its words:
 | `user` | Disconnected by you |
 | `internal` | Terminal error (session ended; ScadaBench keeps running) |
 
-Sleep is detected by a monotonic-vs-wall clock jump on the keep-alive tick (planned with SSH).
+Sleep is detected by a monotonic-vs-wall clock jump on the SSH keep-alive tick.
 Windows socket errors are named from their Winsock codes (`dial/errno_windows.go`).
 
 Local echo `auto` is on for raw TCP and off for SSH, as PuTTY does; Telnet will follow the
@@ -130,7 +134,7 @@ device's ECHO option. PuTTY's local line editing for raw and Telnet is planned w
 
 | Package | Library | Notes |
 | --- | --- | --- |
-| `terminal/ssh` | `x/crypto/ssh` | PTY request with `TERM` and size, `window-change`, keep-alive `keepalive@openssh.com`, agent off, host keys via `knownhosts` file in app data, `.ppk` reader for imported keys, per-session legacy algorithm list |
+| `terminal/ssh` | `x/crypto/ssh` | Password, keyboard-interactive and key file sign-in; PTY request with `TERM`, size, erase key and UTF-8 mode; `window-change`; RFC 4335 break; keep-alive `keepalive@openssh.com` 30 s x 3; agent off; host keys via `knownhosts` file in app data, asking for the trusted key type; modern algorithms only unless the session allows old ones; agreed algorithms read from the server's clear KEXINIT for the status bar. No `.ppk` reader yet |
 | `terminal/telnet` | own codec | RFC 854/855/857/858/1091/1073/856, IAC doubling, CR NUL / CR LF per setting, Active/Passive start, NOP keep-alive |
 | `terminal/serial` | `go.bug.st/serial` | Line settings, DTR/RTS, Break, port list with USB VID/PID/serial number, unplug detection and same-adapter reopen |
 | `terminal/rawtcp` | `net` | Bytes unchanged |

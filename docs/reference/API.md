@@ -232,11 +232,12 @@ Terminal (ADR-0154, [build design](../architecture/terminal.md)), Go engine only
 
 | Method/path | Input | Result / invariant |
 | --- | --- | --- |
-| `GET /terminal/tabs` | - | Open tabs in order (`id`, `name`, `protocol`, `address`, `state`, `reason`, `words`, `epoch`, `seq`, `view_only`, `attached`) and `protocols` this build can connect |
-| `POST /terminal/tabs` | `session` (`protocol`, `host`, `port`, `name`, `card`, `enter`, `backspace`, `echo`, `encoding`, ...) | 201 `{tab, token}` and connecting; wrong input 400 in words, 33rd tab 409; raw TCP only so far |
+| `GET /terminal/tabs` | - | Open tabs in order (`id`, `name`, `protocol`, `address`, `state`, `reason`, `words`, `epoch`, `seq`, `view_only`, `attached`, `detail` {`text`, `weak`}) and `protocols` this build can connect; STATE frames also carry `ask` (host key or prompts) and `retry_at` |
+| `POST /terminal/tabs` | `session` (`id`, `protocol`, `host`, `port`, `user`, `auth`, `key_file`, `legacy_algorithms`, `name`, `card`, `enter`, `backspace`, `echo`, `encoding`, `auto_reconnect`, ...) | 201 `{tab, token}` and connecting; a saved `id` opened unchanged may use its remembered password; wrong input 400 in words, 33rd tab 409; SSH and raw TCP so far |
 | `POST /terminal/tabs/{tab_id}/attach`; `DELETE /terminal/tabs/{tab_id}` | - | A new one-time socket token (30 s); close the tab |
 | `GET /terminal/socket?tab=&token=&after=` | WebSocket, binary frames | Exact same-origin `Origin` and the token, after the shared 403/401/402; a tab already open is never cut by the license |
-| `GET /terminal/saved` | - | The open project's `project` name, `folders` and `sessions` (checked, with `address`); a session this build cannot use is listed as stored with `problem` |
+| `GET /terminal/saved` | - | The open project's `project` name, `folders` and `sessions` (checked, with `address`); a session this build cannot use is listed as stored with `problem`; `remember` says whether this PC can keep passwords |
+| `DELETE /terminal/saved/sessions/{id}/secret` | - | Forget the session's remembered password (Credential Manager); deleting a session or its folder does it too |
 | `POST /terminal/saved/sessions`; `PUT`/`DELETE /terminal/saved/sessions/{id}` | session fields (no secret keys: 400) | 201/200 `{session}`; a normal project change (undo "Terminal session change"); unknown keys kept |
 | `POST /terminal/saved/folders`; `PUT`/`DELETE /terminal/saved/folders/{id}` | `name` | `{folder}`; delete removes its sessions too and answers their count |
 

@@ -6,11 +6,20 @@ export const FRAME = {
   input: 0x11, resize: 0x12, flow: 0x13, control: 0x14,
 } as const;
 
+/** A question the engine asks while connecting: a host key to trust or something to type. */
+export type Question = {
+  id: number; kind: 'hostkey_new' | 'hostkey_changed' | 'secret'; title: string; text?: string;
+  key_type?: string; fingerprint?: string; known?: string[];
+  prompts?: { text: string; echo: boolean }[]; can_remember?: boolean;
+};
+
 /** A tab as the engine reports it (STATE frames and GET /terminal/tabs). */
 export type TabInfo = {
   id: string; name: string; protocol: string; address: string;
   state: 'connecting' | 'connected' | 'closed' | 'failed'; reason: string; words: string;
   epoch: number; seq?: number; view_only: boolean; attached: boolean;
+  ask?: Question | null; detail?: { text: string; weak: boolean };
+  retry_at?: number;  // Unix ms of the automatic reconnect counting down
 };
 
 export type EngineFrame =
@@ -21,7 +30,9 @@ export type EngineFrame =
   | { type: 'refused'; epoch: number; seq: number; reason: string }
   | { type: 'unknown' };
 
-export type Control = { op: 'disconnect' | 'reconnect' | 'view_only' | 'break'; on?: boolean };
+export type Control =
+  | { op: 'disconnect' | 'reconnect' | 'view_only' | 'break'; on?: boolean }
+  | { op: 'answer'; id: number; choice: 'trust' | 'once' | 'replace' | 'send' | 'cancel'; answers?: string[]; remember?: boolean };
 
 const u64 = (view: DataView, at: number) => Number(view.getBigUint64(at));
 

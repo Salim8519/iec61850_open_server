@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -20,11 +21,14 @@ import (
 
 	"studio-engine/internal/httpapi"
 	"studio-engine/internal/pyjson"
+	"studio-engine/internal/terminal/creds"
 	"studio-engine/internal/terminal/manager"
 	"studio-engine/internal/terminal/rawtcp"
 	"studio-engine/internal/terminal/saved"
 	"studio-engine/internal/terminal/session"
+	terminalssh "studio-engine/internal/terminal/ssh"
 	"studio-engine/internal/terminal/wire"
+	"studio-engine/internal/testutil"
 )
 
 const launchToken = "launch-token-for-tests"
@@ -42,7 +46,7 @@ type memoryProjects struct {
 }
 
 func (*memoryProjects) Current() *pyjson.Object {
-	return pyjson.NewObject().Set("name", "Untitled substation")
+	return pyjson.NewObject().Set("id", "p1").Set("name", "Untitled substation")
 }
 
 func (p *memoryProjects) Terminal() *pyjson.Object {
@@ -63,22 +67,30 @@ func (p *memoryProjects) UpdateTerminal(change func(*pyjson.Object) (*pyjson.Obj
 
 // studio is the engine's HTTP front with only the terminal routes, as the browser meets it.
 type studio struct {
-	t      *testing.T
-	url    string
-	cookie string
-	gate   *gate
-	tabs   *manager.Manager
+	t       *testing.T
+	url     string
+	cookie  string
+	gate    *gate
+	tabs    *manager.Manager
+	secrets *creds.Memory
+	project *memoryProjects
 }
+
+func (s *studio) projects() *memoryProjects { return s.project }
 
 func newStudio(t *testing.T) *studio {
 	t.Helper()
 	g := &gate{}
 	g.licensed.Store(true)
-	tabs := manager.New(manager.Dialers{"tcp": func(s saved.Session) session.DialFunc {
-		return rawtcp.Dialer(s.Target(), s.Card)
-	}}, session.Options{})
+	secrets, project := creds.NewMemory(), &memoryProjects{}
+	sshOptions := terminalssh.Options{HostKeys: terminalssh.NewHostKeys(filepath.Join(testutil.TempDir(t), "known_hosts")),
+		Secrets: secrets}
+	tabs := manager.New(manager.Dialers{
+		"tcp": func(s saved.Session) session.DialFunc { return rawtcp.Dialer(s.Target(), s.Card) },
+		"ssh": func(s saved.Session) session.DialFunc { return terminalssh.Dialer(s, sshOptions) },
+	}, session.Options{})
 	server, err := httpapi.New(httpapi.Config{Token: launchToken, SecretKey: "secret", License: g,
-		Routes: New(tabs, &memoryProjects{}, "").Routes()})
+		Routes: New(tabs, project, secrets, "").Routes()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +99,7 @@ func newStudio(t *testing.T) *studio {
 		tabs.Shutdown(2 * time.Second)
 		front.Close()
 	})
-	s := &studio{t: t, url: front.URL, gate: g, tabs: tabs}
+	s := &studio{t: t, url: front.URL, gate: g, tabs: tabs, secrets: secrets, project: project}
 	response := s.call(http.MethodPost, "/api/v1/session", `{"token": "`+launchToken+`"}`, nil)
 	s.cookie = strings.Split(response.Header.Get("Set-Cookie"), ";")[0]
 	return s

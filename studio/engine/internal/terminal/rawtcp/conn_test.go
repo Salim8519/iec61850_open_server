@@ -37,7 +37,7 @@ func echoServer(t *testing.T) string {
 func TestBytesPassUnchanged(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	transport, err := Dialer(echoServer(t), "")(ctx, session.Size{Cols: 80, Rows: 24})
+	transport, err := Dialer(echoServer(t), "")(ctx, session.Size{Cols: 80, Rows: 24}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestBytesPassUnchanged(t *testing.T) {
 func TestCloseEndsABlockedRead(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	transport, err := Dialer(echoServer(t), "")(ctx, session.Size{})
+	transport, err := Dialer(echoServer(t), "")(ctx, session.Size{}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,19 +1,30 @@
 package app
 
 import (
+	"path/filepath"
+
 	"studio-engine/internal/api"
 	"studio-engine/internal/api/terminalapi"
+	"studio-engine/internal/terminal/creds"
 	"studio-engine/internal/terminal/manager"
 	"studio-engine/internal/terminal/rawtcp"
 	"studio-engine/internal/terminal/saved"
 	"studio-engine/internal/terminal/session"
+	"studio-engine/internal/terminal/ssh"
 )
 
 // wireTerminal builds the Go-only Terminal tool (ADR-0154). Its tabs live in the engine, not in
-// the project, and hold no goroutine or memory while none is open. Raw TCP is built; SSH,
-// Telnet and serial follow in later phases and are refused in words until then.
+// the project, and hold no goroutine or memory while none is open. SSH host keys are app data
+// (<data>/terminal/known_hosts); remembered passwords are in Windows Credential Manager. A
+// protocol without a dialer here is refused in words.
 func (e *Engine) wireTerminal() []api.Route {
-	dialers := manager.Dialers{"tcp": func(s saved.Session) session.DialFunc { return rawtcp.Dialer(s.Target(), s.Card) }}
+	secrets := creds.System()
+	sshOptions := ssh.Options{HostKeys: ssh.NewHostKeys(filepath.Join(e.options.DataDir, "terminal", "known_hosts")),
+		Secrets: secrets, Logf: e.options.Logf}
+	dialers := manager.Dialers{
+		"tcp": func(s saved.Session) session.DialFunc { return rawtcp.Dialer(s.Target(), s.Card) },
+		"ssh": func(s saved.Session) session.DialFunc { return ssh.Dialer(s, sshOptions) },
+	}
 	e.Terminal = manager.New(dialers, session.Options{Logf: e.options.Logf})
-	return terminalapi.New(e.Terminal, e.Projects, e.options.AdminOrigin).Routes()
+	return terminalapi.New(e.Terminal, e.Projects, secrets, e.options.AdminOrigin).Routes()
 }

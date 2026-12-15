@@ -33,8 +33,19 @@ type Breaker interface{ Break() error }
 // Size is the terminal window in cells.
 type Size struct{ Cols, Rows int }
 
-// DialFunc opens a connection; ctx ends at the connect timeout or on Disconnect.
-type DialFunc func(ctx context.Context, size Size) (Transport, error)
+// DialFunc opens a connection; ctx ends at the connect timeout or on Disconnect. ask puts a
+// question to the user (a host key, a password); the timeout is paused while it is open.
+type DialFunc func(ctx context.Context, size Size, ask Asker) (Transport, error)
+
+// Describer is implemented by transports that can say what the link is, such as the SSH
+// server and cipher; Weak marks old algorithms (TERM-42).
+type Describer interface{ Describe() Detail }
+
+// Detail is the link as the status bar shows it.
+type Detail struct {
+	Text string `json:"text"`
+	Weak bool   `json:"weak"`
+}
 
 // Spec is what a tab connects to and how its keys are sent.
 type Spec struct {
@@ -43,16 +54,20 @@ type Spec struct {
 	Address  string // as shown: "10.0.0.1:23", "admin@10.0.0.2:22", "COM3 9600 8N1"
 	Keys     keys.Settings
 	Dial     DialFunc
+	// AutoReconnect reconnects after a lost connection, after a countdown the page shows
+	// (TERM-24); off by default.
+	AutoReconnect bool
 }
 
 // Options bound a session; zero fields take the documented defaults.
 type Options struct {
-	RingBytes       int           // output kept for a reload (4 MB)
-	Window          int           // undrawn output the page may have (256 KB)
-	ConnectTimeout  time.Duration // 10 s
-	FlushEvery      time.Duration // output frames at most this often while busy (16 ms)
-	FlushBytes      int           // output frame size (32 KB)
-	MaxPendingInput int           // input waiting to be written (1 MB)
+	RingBytes       int             // output kept for a reload (4 MB)
+	Window          int             // undrawn output the page may have (256 KB)
+	ConnectTimeout  time.Duration   // 10 s
+	FlushEvery      time.Duration   // output frames at most this often while busy (16 ms)
+	FlushBytes      int             // output frame size (32 KB)
+	MaxPendingInput int             // input waiting to be written (1 MB)
+	RetryDelays     []time.Duration // waits before automatic reconnects, the last repeated (5, 10, 20, 30 s)
 	Logf            func(format string, args ...any)
 	Now             func() time.Time
 }
@@ -64,6 +79,9 @@ func (o *Options) defaults() {
 	o.FlushEvery = cmpOr(o.FlushEvery, 16*time.Millisecond)
 	o.FlushBytes = cmpOr(o.FlushBytes, 32<<10)
 	o.MaxPendingInput = cmpOr(o.MaxPendingInput, 1<<20)
+	if len(o.RetryDelays) == 0 {
+		o.RetryDelays = []time.Duration{5 * time.Second, 10 * time.Second, 20 * time.Second, 30 * time.Second}
+	}
 	if o.Logf == nil {
 		o.Logf = func(string, ...any) {}
 	}
@@ -93,24 +111,29 @@ type Session struct {
 	spec Spec
 	opt  Options
 
-	mu       sync.Mutex
-	credit   *sync.Cond // the reader waits here for the page to draw
-	state    string
-	reason   Reason
-	words    string
-	epoch    uint32
-	conn     *connection
-	ring     ring
-	drawn    uint64 // the page drew the stream up to here
-	size     Size
-	viewOnly bool
-	written  map[uint32]uint32 // epoch -> last input seq written to the device
-	acks     map[uint32]uint32 // ACKs not yet sent to the page
-	refusals [][]byte          // REFUSED frames not yet sent
-	sink     *Attachment
-	version  uint64 // grows with every state change the page must see
-	closed   bool
-	work     sync.WaitGroup
+	mu         sync.Mutex
+	credit     *sync.Cond // the reader waits here for the page to draw
+	state      string
+	reason     Reason
+	words      string
+	epoch      uint32
+	conn       *connection
+	ring       ring
+	drawn      uint64 // the page drew the stream up to here
+	size       Size
+	viewOnly   bool
+	written    map[uint32]uint32 // epoch -> last input seq written to the device
+	acks       map[uint32]uint32 // ACKs not yet sent to the page
+	refusals   [][]byte          // REFUSED frames not yet sent
+	sink       *Attachment
+	version    uint64      // grows with every state change the page must see
+	asked      uint32      // questions put so far; the next one's id
+	retries    int         // automatic reconnects since the last connection worked
+	retryTimer *time.Timer // the waiting automatic reconnect, or nil
+	retryGen   uint64      // grows when a countdown starts or stops
+	retryAt    time.Time
+	closed     bool
+	work       sync.WaitGroup
 }
 
 // New makes a tab in state Closed; Connect starts its first connection.
@@ -127,17 +150,20 @@ func (s *Session) ID() string { return s.id }
 
 // Info is the tab as the page and the tab list see it.
 type Info struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	Protocol string `json:"protocol"`
-	Address  string `json:"address"`
-	State    string `json:"state"`
-	Reason   string `json:"reason"`
-	Words    string `json:"words"`
-	Epoch    uint32 `json:"epoch"`
-	Seq      uint32 `json:"seq"` // the last input seq of this epoch taken or refused: a new page continues after it
-	ViewOnly bool   `json:"view_only"`
-	Attached bool   `json:"attached"`
+	ID       string    `json:"id"`
+	Name     string    `json:"name"`
+	Protocol string    `json:"protocol"`
+	Address  string    `json:"address"`
+	State    string    `json:"state"`
+	Reason   string    `json:"reason"`
+	Words    string    `json:"words"`
+	Epoch    uint32    `json:"epoch"`
+	Seq      uint32    `json:"seq"` // the last input seq of this epoch taken or refused: a new page continues after it
+	ViewOnly bool      `json:"view_only"`
+	Attached bool      `json:"attached"`
+	Ask      *Question `json:"ask,omitempty"`      // open question while connecting
+	Detail   Detail    `json:"detail"`             // the link once connected (SSH server and cipher)
+	RetryAt  int64     `json:"retry_at,omitempty"` // Unix ms of the waiting automatic reconnect
 }
 
 // Info is the tab now.
@@ -149,11 +175,13 @@ func (s *Session) Info() Info {
 
 func (s *Session) infoLocked() Info {
 	var seq uint32
+	var detail Detail
 	if s.conn != nil && s.conn.epoch == s.epoch {
-		seq = s.conn.consumed
+		seq, detail = s.conn.consumed, s.conn.detail
 	}
 	return Info{ID: s.id, Name: s.spec.Name, Protocol: s.spec.Protocol, Address: s.spec.Address, State: s.state,
-		Reason: string(s.reason), Words: s.words, Epoch: s.epoch, Seq: seq, ViewOnly: s.viewOnly, Attached: s.sink != nil}
+		Reason: string(s.reason), Words: s.words, Epoch: s.epoch, Seq: seq, ViewOnly: s.viewOnly, Attached: s.sink != nil,
+		Ask: s.questionLocked(), Detail: detail, RetryAt: unixMilli(s.retryAt)}
 }
 
 func (s *Session) stateFrameLocked() []byte {
@@ -200,6 +228,7 @@ func (s *Session) recoverInto(c *connection, where string) {
 func (s *Session) Close(wait time.Duration) bool {
 	s.mu.Lock()
 	s.closed = true
+	s.stopRetryLocked()
 	c, sink := s.conn, s.sink
 	s.mu.Unlock()
 	if c != nil {

@@ -49,6 +49,12 @@ Proof against an in-process `x/crypto/ssh` server and, on the owner's PC, OpenSS
   deleting the session removes the Credential Manager entry (Windows test, skipped elsewhere
   with a visible reason).
 
+Done in part 2026-12-15 (change [0254](../changes/2026/0254-terminal-ssh.md)): all of the above
+against the in-process server except `.ppk` keys (not read; PuTTYgen export) and the Windows
+Credential Manager run (memory twin tested; the Windows code compiles). The keep-alive test uses a
+short interval instead of a test clock. Still to do on the owner's PC: OpenSSH for Windows, a real
+switch or relay, Credential Manager entries seen in Windows.
+
 ## Phase 3: Telnet, serial and keys
 
 Build `terminal/telnet`, `terminal/serial`, the remaining `keys` options and serial watching.

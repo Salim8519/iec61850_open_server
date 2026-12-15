@@ -18,7 +18,7 @@ func (idle) Resize(int, int) error { return nil }
 
 func pipeDialers() Dialers {
 	return Dialers{"tcp": func(saved.Session) session.DialFunc {
-		return func(context.Context, session.Size) (session.Transport, error) {
+		return func(context.Context, session.Size, session.Asker) (session.Transport, error) {
 			engine, device := net.Pipe()
 			go func() { _, _ = device.Read(make([]byte, 1)) }()
 			return idle{engine}, nil

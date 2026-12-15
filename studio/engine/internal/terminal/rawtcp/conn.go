@@ -15,7 +15,7 @@ type Conn struct{ tcp *net.TCPConn }
 
 // Dialer connects to address ("host:port") from the card address local ("" for any).
 func Dialer(address, local string) session.DialFunc {
-	return func(ctx context.Context, _ session.Size) (session.Transport, error) {
+	return func(ctx context.Context, _ session.Size, _ session.Asker) (session.Transport, error) {
 		tcp, err := dial.TCP(ctx, address, local)
 		if err != nil {
 			return nil, err

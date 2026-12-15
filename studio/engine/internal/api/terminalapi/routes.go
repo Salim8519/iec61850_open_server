@@ -1,7 +1,7 @@
 // Package terminalapi serves the Go-only Terminal tool (ADR-0154) under /api/v1/terminal:
 // the tab list, opening and closing tabs, socket tokens, and the WebSocket that carries a
-// tab's frames, and the sessions saved in the open project. Every route passes the shared security order first (403, 401, 402); the
-// socket also needs a one-time token and an exact same-origin Origin (TERM-60). The frozen
+// tab's frames, and the sessions saved in the open project and their remembered passwords. Every route passes
+// the shared security order first (403, 401, 402); the socket also needs a one-time token and an exact same-origin Origin (TERM-60). The frozen
 // Python engine answers these routes 404, so the page hides the tool.
 package terminalapi
 
@@ -15,6 +15,7 @@ import (
 	"studio-engine/internal/apperr"
 	"studio-engine/internal/httpapi"
 	"studio-engine/internal/pyjson"
+	"studio-engine/internal/terminal/creds"
 	"studio-engine/internal/terminal/manager"
 	"studio-engine/internal/terminal/saved"
 	"studio-engine/internal/terminal/session"
@@ -27,12 +28,14 @@ const Prefix = "/api/v1/terminal"
 type Area struct {
 	tabs        *manager.Manager
 	projects    Projects
+	secrets     creds.Store
 	adminOrigin string // the dev page's origin; "" in the packaged app (same origin only)
 }
 
-// New returns the area. adminOrigin is the engine's AdminOrigin.
-func New(tabs *manager.Manager, projects Projects, adminOrigin string) *Area {
-	return &Area{tabs: tabs, projects: projects, adminOrigin: strings.TrimRight(adminOrigin, "/")}
+// New returns the area. secrets keeps remembered passwords; adminOrigin is the engine's
+// AdminOrigin.
+func New(tabs *manager.Manager, projects Projects, secrets creds.Store, adminOrigin string) *Area {
+	return &Area{tabs: tabs, projects: projects, secrets: secrets, adminOrigin: strings.TrimRight(adminOrigin, "/")}
 }
 
 // GoOnly reports whether a route key ("GET /api/v1/...") belongs to this area.
@@ -49,7 +52,7 @@ func (a *Area) Routes() []api.Route {
 		{Method: http.MethodPost, Pattern: Prefix + "/tabs/{tab_id}/attach", Handler: httpapi.Handle(a.attach)},
 		{Method: http.MethodDelete, Pattern: Prefix + "/tabs/{tab_id}", Handler: httpapi.Handle(a.close)},
 		{Method: http.MethodGet, Pattern: Prefix + "/socket", Handler: http.HandlerFunc(a.socket)},
-	}, a.savedRoutes()...)
+	}, append(a.savedRoutes(), a.secretRoutes()...)...)
 }
 
 func (a *Area) list(w http.ResponseWriter, _ *http.Request) error {
@@ -78,6 +81,7 @@ func (a *Area) open(w http.ResponseWriter, r *http.Request) error {
 	if json.Unmarshal(raw, &body) != nil || body.Session == nil {
 		return apperr.New(`Send {"session": {"protocol", "host", "port", ...}}`)
 	}
+	body.Session.SecretName = a.rememberable(*body.Session)
 	opened, err := a.tabs.Open(*body.Session)
 	if err != nil {
 		return openError(err)
@@ -119,5 +123,6 @@ func (a *Area) close(w http.ResponseWriter, r *http.Request) error {
 func infoObject(info session.Info) *pyjson.Object {
 	return pyjson.NewObject().Set("id", info.ID).Set("name", info.Name).Set("protocol", info.Protocol).
 		Set("address", info.Address).Set("state", info.State).Set("reason", info.Reason).Set("words", info.Words).
-		Set("epoch", int64(info.Epoch)).Set("seq", int64(info.Seq)).Set("view_only", info.ViewOnly).Set("attached", info.Attached)
+		Set("epoch", int64(info.Epoch)).Set("seq", int64(info.Seq)).Set("view_only", info.ViewOnly).Set("attached", info.Attached).
+		Set("detail", pyjson.NewObject().Set("text", info.Detail.Text).Set("weak", info.Detail.Weak))
 }

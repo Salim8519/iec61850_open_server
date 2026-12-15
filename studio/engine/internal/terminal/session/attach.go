@@ -94,6 +94,8 @@ func (s *Session) Control(a *Attachment, control wire.Control) error {
 		s.SetViewOnly(control.On)
 	case "break":
 		return s.Break()
+	case "answer":
+		s.answer(control.ID, Answer{Choice: control.Choice, Answers: control.Answers, Remember: control.Remember})
 	}
 	return nil
 }

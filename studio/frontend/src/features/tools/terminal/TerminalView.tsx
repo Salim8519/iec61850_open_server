@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { attachToken } from '../../../api/terminal';
-import type { Control, TabInfo } from '../../../api/terminalFrames';
+import type { Control, Question, TabInfo } from '../../../api/terminalFrames';
 import { TerminalLink, type LinkStatus } from '../../../api/terminalSocket';
 import { REFUSED_WORDS, TERMINAL_COPY } from '../../../copy/terminal';
 import { FindBar } from './FindBar';
+import { HostKeyPrompt, type Reply } from './HostKeyPrompt';
+import { SecretPrompt } from './SecretPrompt';
 import { ScreenMenu } from './ScreenMenu';
 import type { Screen } from './terminalScreen';
 import type { Palette } from './terminalTheme';
@@ -43,6 +45,7 @@ export function TerminalView({ tab, active, look, onInfo, onLink, register, askP
   const [finding, setFinding] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [ask, setAsk] = useState<Question | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -69,7 +72,9 @@ export function TerminalView({ tab, active, look, onInfo, onLink, register, askP
           const before = info;
           info = next;
           hooks.current.onInfo(next);
+          setAsk(next.ask ?? null);
           if (ended(next) && !ended(before)) screen?.note(`── ${next.words || next.state} ── ${TERMINAL_COPY.reconnectHint}`);
+          if (next.retry_at && next.retry_at !== before?.retry_at) screen?.note(`[${TERMINAL_COPY.retryNote}]`);
           if (next.state === 'connecting' && before?.state !== 'connecting') screen?.note(`Connecting to ${next.address}…`);
         },
         skipped: count => screen?.note(TERMINAL_COPY.skipped(count)),
@@ -109,7 +114,9 @@ export function TerminalView({ tab, active, look, onInfo, onLink, register, askP
     // The screen lives as long as the tab; look and focus are applied by the effects below.
   }, [tab.id]);
 
+  const answerAsk = (question: Question, answer: Reply) => linkRef.current?.control({ op: 'answer', id: question.id, ...answer });
   useEffect(() => { screenRef.current?.setLook(look.palette, look.fontSize); }, [look, loaded]);
+  useEffect(() => { if (!ask && active) screenRef.current?.focus(); }, [ask, active]);  // back to typing after a question
   useEffect(() => {
     if (!active || !screenRef.current) return;
     screenRef.current.fitSoon();
@@ -121,6 +128,9 @@ export function TerminalView({ tab, active, look, onInfo, onLink, register, askP
     {!loaded && <p className="terminal-waiting">{TERMINAL_COPY.waiting}</p>}
     {finding && screenRef.current && <FindBar screen={screenRef.current}
       close={() => { setFinding(false); screenRef.current?.endFind(); screenRef.current?.focus(); }} />}
+    {ask && active && (ask.kind === 'secret'
+      ? <SecretPrompt key={ask.id} question={ask} target={tab.address} reply={answer => answerAsk(ask, answer)} />
+      : <HostKeyPrompt key={ask.id} question={ask} target={tab.address} reply={answer => answerAsk(ask, answer)} />)}
     {menu && screenRef.current && <ScreenMenu at={menu} screen={screenRef.current} close={() => setMenu(null)}
       find={() => setFinding(true)} paste={text => hooks.current.askPaste(text, () => screenRef.current?.pasteNow(text))} />}
   </div>;

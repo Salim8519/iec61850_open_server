@@ -10,12 +10,14 @@ export type Protocol = 'ssh' | 'telnet' | 'serial' | 'tcp';
 export type SessionFields = {
   id?: string; folder?: string; name?: string; protocol: Protocol; host?: string; port?: number; user?: string;
   card?: string; term?: string; enter?: string; backspace?: string; echo?: string; encoding?: string;
-  auto_reconnect?: boolean; [key: string]: unknown;
+  auto_reconnect?: boolean; auth?: 'password' | 'key'; key_file?: string; legacy_algorithms?: boolean;
+  [key: string]: unknown;
 };
 
 export type SavedSession = SessionFields & { id: string; name: string; address?: string; problem?: string };
 export type Folder = { id: string; name: string };
-export type SavedList = { project: string; folders: Folder[]; sessions: SavedSession[] };
+/** remember: this PC can keep passwords (Windows Credential Manager). */
+export type SavedList = { project: string; folders: Folder[]; sessions: SavedSession[]; remember?: boolean };
 export type Opened = { tab: TabInfo; token: string };
 
 /** True when the engine serves the Terminal (the Go engine); never throws. A raw fetch, so the
@@ -42,6 +44,8 @@ export const terminalApi = {
   saveFolder: (name: string, id?: string) => id
     ? api<{ folder: Folder }>(`/terminal/saved/folders/${encodeURIComponent(id)}`, 'PUT', { name })
     : api<{ folder: Folder }>('/terminal/saved/folders', 'POST', { name }),
+  forgetSecret: (id: string) =>
+    api<{ forgotten: boolean }>(`/terminal/saved/sessions/${encodeURIComponent(id)}/secret`, 'DELETE'),
   deleteFolder: (id: string) =>
     api<{ deleted: boolean; sessions: number }>(`/terminal/saved/folders/${encodeURIComponent(id)}`, 'DELETE'),
 };

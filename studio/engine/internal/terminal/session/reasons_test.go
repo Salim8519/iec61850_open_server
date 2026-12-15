@@ -43,7 +43,7 @@ func TestDialFailuresAreFailedWithWords(t *testing.T) {
 		{errors.New("dial tcp: lookup bay1: no such host"), ConnectFailed, "Could not connect to 10.0.0.9:23 (no such host)"},
 	}
 	for _, c := range cases {
-		dial := func(ctx context.Context, _ Size) (Transport, error) {
+		dial := func(ctx context.Context, _ Size, _ Asker) (Transport, error) {
 			if errors.Is(c.err, context.DeadlineExceeded) {
 				<-ctx.Done()
 			}

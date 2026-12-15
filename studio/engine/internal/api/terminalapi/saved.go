@@ -55,7 +55,7 @@ func (a *Area) savedList(w http.ResponseWriter, _ *http.Request) error {
 	}
 	name, _ := a.projects.Current().Get("name")
 	httpapi.WriteJSON(w, http.StatusOK, pyjson.NewObject().Set("project", name).
-		Set("folders", folderList).Set("sessions", sessions))
+		Set("folders", folderList).Set("sessions", sessions).Set("remember", a.secrets.Available()))
 	return nil
 }
 
@@ -94,6 +94,7 @@ func (a *Area) deleteSession(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	a.forget(r.PathValue("id"))
 	httpapi.WriteJSON(w, http.StatusOK, pyjson.NewObject().Set("deleted", true))
 	return nil
 }
@@ -129,8 +130,9 @@ func (a *Area) putFolder(w http.ResponseWriter, r *http.Request) error {
 
 // deleteFolder removes the folder and the sessions in it (the page asks first; Undo restores).
 func (a *Area) deleteFolder(w http.ResponseWriter, r *http.Request) error {
-	removed := 0
+	removed, ids := 0, []string(nil)
 	err := a.projects.UpdateTerminal(func(section *pyjson.Object) (*pyjson.Object, error) {
+		ids = sessionsIn(section, r.PathValue("id"))
 		next, count, err := saved.DeleteFolder(section, r.PathValue("id"))
 		removed = count
 		return next, words(err)
@@ -138,6 +140,7 @@ func (a *Area) deleteFolder(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	a.forget(ids...)
 	httpapi.WriteJSON(w, http.StatusOK, pyjson.NewObject().Set("deleted", true).Set("sessions", int64(removed)))
 	return nil
 }

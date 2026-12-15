@@ -111,6 +111,8 @@
 .terminal-action { min-height: 28px; padding: 0 10px; font-size: var(--font-size-small); }
 .terminal-status button.icon { width: 30px; min-height: 28px; }
 .terminal-check { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.terminal-detail { color: var(--text-2); font-size: 12.5px; max-width: 34ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.terminal-weak { color: var(--warning-text); border: 1.5px dashed var(--warning-text); border-radius: 999px; padding: 0 7px; }
 .terminal-check input { width: auto; min-height: 0; box-shadow: none; }
 
 /* New/edit session */
@@ -126,6 +128,18 @@
 .terminal-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
 .terminal-field { display: grid; gap: 4px; font-weight: 600; }
 .terminal-field.wide { grid-column: 1 / -1; }
+/* Questions while connecting (host key, password) */
+.terminal-ask { display: grid; gap: 10px; }
+.terminal-ask p { margin: 0; }
+.terminal-ask-target { font: 600 13px/1.3 'Cascadia Mono', Consolas, monospace; color: var(--text-2); }
+.terminal-ask-warning { font-weight: 650; }
+.terminal-key { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
+.terminal-key-row { display: contents; }
+.terminal-key dt { font-weight: 650; color: var(--text-2); }
+.terminal-key dd { margin: 0; overflow-wrap: anywhere; }
+.terminal-key code { font: 13px/1.35 'Cascadia Mono', Consolas, monospace; }
+.terminal-secret { display: flex; gap: 6px; align-items: center; }
+.terminal-secret input { flex: 1; min-width: 0; }
 .terminal-paste-preview { margin: 0; max-height: 220px; overflow: auto; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere;
   font: 13px/1.4 'Cascadia Mono', Consolas, monospace; color: #E8EDF2; background: #0B0F14; border-radius: var(--radius-small); }
 @media (forced-colors: active) {

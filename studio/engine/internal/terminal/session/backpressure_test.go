@@ -56,8 +56,8 @@ func (serialLike) Unpausable() {}
 func TestUnpausableOutputIsCountedWhenSkipped(t *testing.T) {
 	l := newLab()
 	s := newTestSession(t, l, Options{Window: 16 << 10, RingBytes: 64 << 10})
-	s.spec.Dial = func(ctx context.Context, size Size) (Transport, error) {
-		transport, err := l.dial(ctx, size)
+	s.spec.Dial = func(ctx context.Context, size Size, _ Asker) (Transport, error) {
+		transport, err := l.dial(ctx, size, nil)
 		return serialLike{transport.(*pipeTransport)}, err
 	}
 	p := attach(t, s, 0)

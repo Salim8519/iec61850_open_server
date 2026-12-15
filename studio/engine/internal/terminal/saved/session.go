@@ -36,7 +36,17 @@ type Session struct {
 	Echo          string `json:"echo,omitempty"` // auto, on, off
 	Encoding      string `json:"encoding,omitempty"`
 	AutoReconnect bool   `json:"auto_reconnect,omitempty"`
+	Auth          string `json:"auth,omitempty"`              // SSH: password (also keyboard-interactive) or key
+	KeyFile       string `json:"key_file,omitempty"`          // SSH: private key file on this PC (the file, never its text)
+	Legacy        bool   `json:"legacy_algorithms,omitempty"` // SSH: allow old algorithms (TERM-42)
+
+	// SecretName is the Credential Manager entry for this session's remembered password or
+	// passphrase; set by the engine for a session saved in the open project, never stored.
+	SecretName string `json:"-"`
 }
+
+// AuthChoices are the SSH sign-in choices, the default first.
+var AuthChoices = []string{"password", "key"}
 
 // Check fills defaults and returns the session ready to use, or an error in words.
 func Check(s Session) (Session, error) {
@@ -61,6 +71,9 @@ func Check(s Session) (Session, error) {
 		return s, fmt.Errorf("Connect from must be an address of this PC, not %q", s.Card)
 	}
 	if err := checkText("User name", s.User, 100); err != nil {
+		return s, err
+	}
+	if err := checkAuth(&s); err != nil {
 		return s, err
 	}
 	if s.Term == "" {
@@ -103,6 +116,24 @@ func (s Session) Keys() keys.Settings {
 	echo := s.Echo == "on" || (s.Echo == "auto" && s.Protocol == "tcp")
 	settings, _ := keys.Parse(s.Enter, s.Backspace, s.Encoding, echo)
 	return settings
+}
+
+// checkAuth fills and checks the SSH sign-in fields; other protocols keep them as written.
+func checkAuth(s *Session) error {
+	s.KeyFile = strings.TrimSpace(s.KeyFile)
+	if s.Protocol != "ssh" {
+		return nil
+	}
+	if s.Auth == "" {
+		s.Auth = AuthChoices[0]
+	}
+	if !oneOf(s.Auth, AuthChoices) {
+		return fmt.Errorf("Sign in with must be a password or a key file")
+	}
+	if s.Auth == "key" && s.KeyFile == "" {
+		return fmt.Errorf("Choose the private key file to sign in with")
+	}
+	return checkText("Key file", s.KeyFile, 1024)
 }
 
 func checkHost(host string) error {

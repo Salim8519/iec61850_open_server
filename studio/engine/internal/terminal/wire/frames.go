@@ -83,14 +83,20 @@ type Flow struct{ Drawn uint64 }
 
 // Control is a decoded CONTROL frame.
 type Control struct {
-	// Op is disconnect, reconnect, view_only or break.
+	// Op is disconnect, reconnect, view_only, break or answer.
 	Op string `json:"op"`
 	// On is the view-only switch.
 	On bool `json:"on,omitempty"`
+	// ID, Choice, Answers and Remember answer the open question (op answer). Answers can hold
+	// a typed password: it is passed to the connection and never logged.
+	ID       uint32   `json:"id,omitempty"`
+	Choice   string   `json:"choice,omitempty"`
+	Answers  []string `json:"answers,omitempty"`
+	Remember bool     `json:"remember,omitempty"`
 }
 
 // Controls the engine understands.
-var controls = map[string]bool{"disconnect": true, "reconnect": true, "view_only": true, "break": true}
+var controls = map[string]bool{"disconnect": true, "reconnect": true, "view_only": true, "break": true, "answer": true}
 
 // Decode reads one page frame and returns Input, Resize, Flow or Control. Anything else,
 // short or with trailing bytes, is ErrMalformed; it never panics.

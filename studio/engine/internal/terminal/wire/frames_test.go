@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"errors"
+	"reflect"
 	"testing"
 )
 
@@ -46,8 +47,13 @@ func TestPageFramesDecode(t *testing.T) {
 		t.Fatalf("flow %#v %v", decoded, err)
 	}
 	decoded, err = Decode(pageFrame(TypeControl, []byte(`{"op":"view_only","on":true}`)))
-	if err != nil || decoded.(Control) != (Control{Op: "view_only", On: true}) {
+	if err != nil || !reflect.DeepEqual(decoded, Control{Op: "view_only", On: true}) {
 		t.Fatalf("control %#v %v", decoded, err)
+	}
+	decoded, err = Decode(pageFrame(TypeControl, []byte(`{"op":"answer","id":3,"choice":"send","answers":["pw"],"remember":true}`)))
+	want := Control{Op: "answer", ID: 3, Choice: "send", Answers: []string{"pw"}, Remember: true}
+	if err != nil || !reflect.DeepEqual(decoded, want) {
+		t.Fatalf("answer %#v %v", decoded, err)
 	}
 }
 

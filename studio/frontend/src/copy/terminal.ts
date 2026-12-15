@@ -60,6 +60,9 @@ export const TERMINAL_COPY = {
   find: 'Find', copyAll: 'Copy all', clear: 'Clear screen',
   copy: 'Copy', paste: 'Paste', selectAll: 'Select all',
   reconnectHint: 'Press Enter or R to connect again.',
+  retrying: (seconds: number) => `Reconnecting by itself in ${seconds} s`,
+  retryNote: 'Reconnecting by itself after a countdown. Disconnect stops it.',
+  stopRetry: 'Stop',
   linkRetrying: 'Connection to ScadaBench lost, trying again…',
   linkElsewhere: 'This session is open in another ScadaBench window. Close it there, or press Show here.',
   showHere: 'Show here',
@@ -82,6 +85,10 @@ export const DIALOG_COPY = {
   card: 'Connect from', cardHint: 'An address of this PC to leave from. Empty lets Windows choose.',
   term: 'Terminal type', enter: 'Enter sends', backspace: 'Backspace sends', echo: 'Local echo', encoding: 'Characters',
   autoReconnect: 'Reconnect by itself after the connection is lost (counts down first)',
+  auth: 'Sign in with', authChoices: [['password', 'Password'], ['key', 'Key file']] as [string, string][],
+  keyFile: 'Key file', keyFileHint: 'Full path of an OpenSSH private key on this PC, such as C:\\Users\\you\\.ssh\\id_ed25519. PuTTY .ppk files: export them with PuTTYgen first.',
+  legacy: 'Allow old algorithms (weak encryption) for old devices that need them',
+  forget: 'Forget remembered password', forgotten: 'The remembered password was removed from this PC.',
   connect: 'Connect', save: 'Save', saveConnect: 'Save and connect', cancel: 'Cancel',
   notBuilt: (name: string) => `${name} comes in a later update of ScadaBench.`,
   enterChoices: [['cr', 'CR (usual)'], ['crlf', 'CR LF'], ['lf', 'LF']] as [string, string][],
@@ -95,4 +102,20 @@ export const PASTE_COPY = {
   lines: (count: number, target: string) => `You are pasting ${count} line${count === 1 ? '' : 's'} into ${target}. Each line runs as a command.`,
   control: 'The text also holds control characters.',
   send: 'Paste', cancel: 'Cancel',
+};
+
+/** Questions asked while connecting (TERM-40, TERM-41). */
+export const ASK_COPY = {
+  newKeyTitle: 'First connection to this device',
+  newKeyText: 'ScadaBench has not seen this device before. Check the key fingerprint with the device or its documentation before you trust it.',
+  changedTitle: 'The device key has changed',
+  changedText: 'This device shows a different key from the one trusted before. It may have been replaced or reset, or another machine may be answering in its place. Nothing has been sent to it.',
+  trusted: 'Key trusted before',
+  key: (type: string) => `${type} key`,
+  trust: 'Trust and connect', once: 'Connect once', replace: 'Replace the key and connect', dontConnect: "Don't connect",
+  send: 'Sign in', cancel: 'Cancel',
+  remember: 'Remember on this PC (Windows Credential Manager, never in the project)',
+  show: 'Show', hide: 'Hide',
+  weak: 'Weak encryption',
+  weakHint: 'This connection uses an old algorithm allowed by the session. Others on the network may be able to read it.',
 };

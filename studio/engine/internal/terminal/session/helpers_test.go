@@ -39,7 +39,7 @@ type lab struct {
 
 func newLab() *lab { return &lab{devices: make(chan net.Conn, 16)} }
 
-func (l *lab) dial(ctx context.Context, _ Size) (Transport, error) {
+func (l *lab) dial(ctx context.Context, _ Size, _ Asker) (Transport, error) {
 	if l.err != nil {
 		<-ctx.Done()
 		return nil, l.err

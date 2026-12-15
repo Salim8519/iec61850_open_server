@@ -12,7 +12,7 @@ export function PastePrompt({ report, target, send, close }: {
     <pre className="terminal-paste-preview">{report.preview.join('\n')}{report.lines > report.preview.length ? '\n…' : ''}</pre>
     <div className="popup-actions">
       <button type="button" className="ghost" onClick={close}>{PASTE_COPY.cancel}</button>
-      <button type="button" className="primary wire" autoFocus onClick={() => { close(); send(); }}>{PASTE_COPY.send}</button>
+      <button type="button" className="primary wire" autoFocus data-autofocus onClick={() => { close(); send(); }}>{PASTE_COPY.send}</button>
     </div>
   </PopupDialog>;
 }

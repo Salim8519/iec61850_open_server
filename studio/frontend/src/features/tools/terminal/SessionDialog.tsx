@@ -24,14 +24,16 @@ export function fieldsOf(draft: Draft): SessionFields {
 }
 
 /** New or edit session: protocol tiles, the address, then the rarely needed terminal settings. */
-export function SessionDialog({ initial, editing, folders, folder, built, save, connect, close }: {
+export function SessionDialog({ initial, editing, folders, folder, built, save, connect, forget, close }: {
   initial: SessionFields | null; editing: boolean; folders: Folder[]; folder: string; built: string[];
   save: (fields: SessionFields) => Promise<SavedSession>; connect: (fields: SessionFields) => Promise<void>;
-  close: () => void;
+  forget?: (id: string) => Promise<unknown>; close: () => void;
 }) {
   const [draft, setDraft] = useState<Draft>(() => draftOf(initial, folder));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [note, setNote] = useState('');
+  const ssh = draft.protocol === 'ssh';
   const set = (changes: Partial<Draft>) => { setDraft(current => ({ ...current, ...changes })); setError(''); };
   const protocol = PROTOCOLS.find(item => item.id === draft.protocol)!;
   const ready = built.includes(draft.protocol);
@@ -61,23 +63,34 @@ export function SessionDialog({ initial, editing, folders, folder, built, save, 
       </fieldset>
       <div className="terminal-fields">
         <label className="terminal-field wide"><span>{DIALOG_COPY.host}</span>
-          <input autoFocus className="mono" value={draft.host ?? ''} placeholder={DIALOG_COPY.hostHint}
+          <input autoFocus data-autofocus className="mono" value={draft.host ?? ''} placeholder={DIALOG_COPY.hostHint}
             onChange={event => set({ host: event.target.value })} spellCheck={false} /></label>
         <label className="terminal-field"><span>{DIALOG_COPY.port}</span>
           <input className="mono" inputMode="numeric" value={draft.portText} placeholder={protocol.port ? String(protocol.port) : ''}
             onChange={event => set({ portText: event.target.value })} /></label>
-        {draft.protocol === 'ssh' && <label className="terminal-field"><span>{DIALOG_COPY.user}</span>
+        {ssh && <label className="terminal-field"><span>{DIALOG_COPY.user}</span>
           <input className="mono" value={draft.user ?? ''} autoComplete="off" spellCheck={false}
             onChange={event => set({ user: event.target.value })} /></label>}
+        {ssh && <label className="terminal-field"><span>{DIALOG_COPY.auth}</span>
+          <select value={draft.auth ?? 'password'} onChange={event => set({ auth: event.target.value as 'password' | 'key' })}>
+            {DIALOG_COPY.authChoices.map(([value, words]) => <option key={value} value={value}>{words}</option>)}</select></label>}
+        {ssh && draft.auth === 'key' && <label className="terminal-field wide"><span>{DIALOG_COPY.keyFile}</span>
+          <input className="mono" value={draft.key_file ?? ''} spellCheck={false} placeholder="C:\Users\you\.ssh\id_ed25519"
+            onChange={event => set({ key_file: event.target.value })} />
+          <span className="small muted">{DIALOG_COPY.keyFileHint}</span></label>}
         <label className="terminal-field"><span>{DIALOG_COPY.name}</span>
-          <input value={draft.name ?? ''} placeholder={sessionAddress(draft) || DIALOG_COPY.namePlaceholder}
+          <input value={draft.name ?? ''} placeholder={sessionAddress({ ...draft, port: Number(draft.portText) || undefined }) || DIALOG_COPY.namePlaceholder}
             onChange={event => set({ name: event.target.value })} /></label>
         <label className="terminal-field"><span>{DIALOG_COPY.folder}</span>
           <select value={draft.folder ?? ''} onChange={event => set({ folder: event.target.value })}>
             <option value="">{DIALOG_COPY.noFolder}</option>
             {folders.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       </div>
-      {draft.protocol === 'ssh' && <p className="small muted">{DIALOG_COPY.userHint}</p>}
+      {ssh && <p className="small muted">{DIALOG_COPY.userHint}
+        {editing && draft.id && forget && <> <button type="button" className="link-button" disabled={busy}
+          onClick={() => { const id = draft.id!; void forget(id).then(() => setNote(DIALOG_COPY.forgotten), (reason: Error) => setError(reason.message)); }}>
+          {DIALOG_COPY.forget}</button></>}</p>}
+      {note && <p className="small" role="status">{note}</p>}
       <Disclosure title={DIALOG_COPY.more}>
         <div className="terminal-fields">
           <label className="terminal-field"><span>{DIALOG_COPY.card}</span>
@@ -93,6 +106,8 @@ export function SessionDialog({ initial, editing, folders, folder, built, save, 
         </div>
         <label className="terminal-check"><input type="checkbox" checked={!!draft.auto_reconnect}
           onChange={event => set({ auto_reconnect: event.target.checked })} />{DIALOG_COPY.autoReconnect}</label>
+        {ssh && <label className="terminal-check"><input type="checkbox" checked={!!draft.legacy_algorithms}
+          onChange={event => set({ legacy_algorithms: event.target.checked })} />{DIALOG_COPY.legacy}</label>}
       </Disclosure>
       {error && <p className="side-error" role="alert">{error}</p>}
       <div className="popup-actions">

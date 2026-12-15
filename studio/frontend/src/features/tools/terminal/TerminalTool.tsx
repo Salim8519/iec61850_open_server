@@ -102,7 +102,8 @@ export function TerminalTool({ header, projectId, revision }: {
       detail={activeTab ? `${activeTab.name} · ${activeTab.address}` : undefined}>{main}</FullView>
     {dialog?.kind === 'session' && <SessionDialog initial={dialog.session} editing={!!dialog.session?.id}
       key={dialog.session?.id ?? 'new'} folders={saved.list?.folders ?? []} folder={dialog.folder} built={tabs.protocols}
-      save={saveSession} connect={connect} close={() => setDialog(null)} />}
+      save={saveSession} connect={connect} close={() => setDialog(null)}
+      forget={saved.list?.remember ? terminalApi.forgetSecret : undefined} />}
     {dialog?.kind === 'folder' && <NameDialog title={dialog.folder ? TERMINAL_COPY.rename : TERMINAL_COPY.newFolder}
       label={TERMINAL_COPY.folderName} initial={dialog.folder?.name ?? ''} close={() => setDialog(null)}
       save={name => terminalApi.saveFolder(name, dialog.folder?.id).then(saved.reload)} />}

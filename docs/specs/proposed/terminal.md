@@ -44,13 +44,13 @@ the IEDs they reach.
 | TERM-10 | Sessions and folders are saved in the open project under the Go-only key `terminal`; projects without it load and save byte-identical. | `studio/engine/internal/project/service/terminal_test.go::TestProjectsWithoutTerminalStayByteIdentical` |
 | TERM-11 | The terminal works with any open project, the empty start project included; Connect works without saving a session. | `studio/engine/internal/api/terminalapi/open_test.go::TestConnectWithoutASavedSession` |
 | TERM-12 | Saved sessions can be added and edited while IEDs run; the edit is a normal project change with undo. | `studio/engine/internal/project/service/terminal_test.go::TestSessionsChangeWhileRunningWithUndo` |
-| TERM-13 | No password, passphrase or private key is ever stored in the project; Remember writes Windows Credential Manager under the session id; deleting the session deletes it. | `studio/engine/internal/terminal/creds/creds_test.go::TestSecretsNeverReachTheProject` |
+| TERM-13 | No password, passphrase or private key is ever stored in the project; Remember writes Windows Credential Manager under the session id; deleting the session deletes it. | `studio/engine/internal/api/terminalapi/secrets_test.go::TestSecretsNeverReachTheProject` |
 | TERM-14 | Opening another project changes the saved list; open tabs stay connected. | `studio/engine/internal/api/terminalapi/project_switch_test.go::TestOpenTabsSurviveAProjectSwitch` |
 | TERM-15 | PuTTY sessions and host keys are imported read-only from the registry; unsupported settings are listed by name. | `studio/engine/internal/terminal/puttyimport/import_test.go::TestImportListsWhatItCannotUse` |
 | TERM-20 | Sessions run in the engine; a page reload resumes from its last output offset; output older than the buffer is announced with a "N bytes not kept" line. | `studio/engine/internal/terminal/session/resume_test.go::TestReloadResumesFromTheLastOffset` |
 | TERM-21 | A panic or protocol error ends only its own session as Failed with a reason; the engine and other sessions continue. | `studio/engine/internal/terminal/session/supervisor_test.go::TestOneFailingSessionLeavesTheOthers` |
 | TERM-22 | Every end carries a reason in words (closed by the device, no answer for N s, network lost, PC was asleep, cable unplugged, sign-in refused, host key changed); output is kept. | `studio/engine/internal/terminal/session/reasons_test.go::TestEveryEndHasAReason` |
-| TERM-23 | Keep-alive: SSH every 30 s, lost after 3 misses; TCP keep-alive 15 s on every socket; Telnet NOP per session option. | `studio/engine/internal/terminal/session/keepalive_test.go::TestSilentPeerIsLostAfterThreeMisses` |
+| TERM-23 | Keep-alive: SSH every 30 s, lost after 3 misses; TCP keep-alive 15 s on every socket; Telnet NOP per session option. | `studio/engine/internal/terminal/ssh/keepalive_test.go::TestSilentPeerIsLostAfterThreeMisses` |
 | TERM-24 | Reconnect only by the user (button, Enter or R in a closed tab); auto-reconnect is per session, off by default, with a visible countdown. | `studio/engine/internal/terminal/session/reconnect_test.go::TestNoReconnectWithoutTheUser` |
 | TERM-25 | An unplugged serial adapter shows "Waiting for COMn"; the same adapter (USB serial number) is reopened when back, sending nothing. | `studio/engine/internal/terminal/serial/watch_test.go::TestSameAdapterReopensWithoutSending` |
 | TERM-26 | Starting the app never connects; the last tabs come back Closed. | `studio/engine/internal/terminal/session/restore_test.go::TestStartNeverConnects` |
@@ -125,6 +125,12 @@ in place and passing; the page was driven in Chromium against the composed engin
 device (connect, reload and resume, close and Enter to reconnect, view only, multi-line paste).
 TERM-27 (exit prompt naming sessions) is not built: the packaged window's exit question is the
 browser's own, which cannot list them.
+
+SSH (change 0254): TERM-13, TERM-23 (SSH keep-alive), TERM-24, TERM-40, TERM-41 and TERM-42 have
+their tests in place and passing against an in-process SSH server; the page was driven in Chromium
+(host key, wrong then right password, typing). Not built: `.ppk` keys (TERM-40 says import; users
+export them with PuTTYgen until the PuTTY import of TERM-15), agent, forwarding. Not yet run
+against real devices or on Windows.
 
 ## Reserved rule IDs
 

@@ -93,7 +93,7 @@ func (m *Manager) Open(spec saved.Session) (Opened, error) {
 	}
 	id := "t" + random(6)
 	tab := session.New(id, session.Spec{Name: checked.Name, Protocol: checked.Protocol, Address: checked.Address(),
-		Keys: checked.Keys(), Dial: dialer(checked)}, m.options)
+		Keys: checked.Keys(), Dial: dialer(checked), AutoReconnect: checked.AutoReconnect}, m.options)
 	m.tabs[id] = tab
 	m.order = append(m.order, id)
 	token := m.grantLocked(id)

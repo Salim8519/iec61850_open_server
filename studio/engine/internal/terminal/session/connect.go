@@ -21,6 +21,11 @@ type connection struct {
 	pending   int               // bytes in queue
 	consumed  uint32            // highest seq taken (queued, written or refused)
 	refused   map[uint32]string // seqs of this epoch refused, by reason
+	timer     *time.Timer       // the connect limit; paused while a question is open
+	question  *Question         // open question, or nil
+	reply     chan Answer
+	detail    Detail // what the transport says about the link once connected
+	auto      bool   // started by an automatic reconnect
 }
 
 type inputJob struct {
@@ -36,6 +41,13 @@ var ErrClosed = errors.New("terminal tab is closed")
 func (s *Session) Connect() (uint32, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.stopRetryLocked()
+	s.retries = 0
+	return s.connectLocked(false)
+}
+
+// connectLocked starts a connection; auto marks an automatic reconnect (TERM-24).
+func (s *Session) connectLocked(auto bool) (uint32, error) {
 	if s.closed {
 		return 0, ErrClosed
 	}
@@ -43,9 +55,10 @@ func (s *Session) Connect() (uint32, error) {
 		return s.epoch, nil
 	}
 	s.epoch++
-	ctx, cancel := context.WithTimeout(context.Background(), s.opt.ConnectTimeout)
-	c := &connection{epoch: s.epoch, cancel: cancel, done: make(chan struct{}), wake: make(chan struct{}, 1),
-		refused: map[uint32]string{}}
+	ctx, cancel := context.WithCancelCause(context.Background())
+	c := &connection{epoch: s.epoch, cancel: func() { cancel(context.Canceled) }, done: make(chan struct{}),
+		wake: make(chan struct{}, 1), refused: map[uint32]string{}, auto: auto}
+	c.timer = time.AfterFunc(s.opt.ConnectTimeout, func() { cancel(context.DeadlineExceeded) })
 	s.conn = c
 	s.setStateLocked(Connecting, "", "")
 	s.logf("connecting %s %s (connection %d)", s.spec.Protocol, logAddress(s.spec.Address), c.epoch)
@@ -54,10 +67,16 @@ func (s *Session) Connect() (uint32, error) {
 	return s.epoch, nil
 }
 
-// Disconnect ends the current connection as the user's choice.
+// Disconnect ends the current connection as the user's choice, and stops a waiting automatic
+// reconnect.
 func (s *Session) Disconnect() {
 	s.mu.Lock()
 	c := s.conn
+	if s.retryTimer != nil {
+		s.stopRetryLocked()
+		s.version++
+		s.wakeLocked()
+	}
 	s.mu.Unlock()
 	if c != nil {
 		s.end(c, &EndError{Reason: User})
@@ -67,7 +86,7 @@ func (s *Session) Disconnect() {
 func (s *Session) dial(ctx context.Context, c *connection, size Size) {
 	defer s.work.Done()
 	defer s.recoverInto(c, "connect")
-	transport, err := s.spec.Dial(ctx, size)
+	transport, err := s.spec.Dial(ctx, size, connectionAsker{s: s, c: c})
 	if err == nil && transport == nil {
 		err = errors.New("no connection")
 	}
@@ -76,6 +95,7 @@ func (s *Session) dial(ctx context.Context, c *connection, size Size) {
 		c.cancel()
 		return
 	}
+	c.timer.Stop()
 	c.cancel() // the timeout covers connecting only
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -84,6 +104,10 @@ func (s *Session) dial(ctx context.Context, c *connection, size Size) {
 		return
 	}
 	c.transport = transport
+	if describer, ok := transport.(Describer); ok {
+		c.detail = describer.Describe()
+	}
+	s.retries = 0
 	s.setStateLocked(Connected, "", "")
 	s.logf("connected (connection %d)", c.epoch)
 	s.work.Add(2)
@@ -116,6 +140,7 @@ func (s *Session) end(c *connection, why *EndError) {
 		return
 	}
 	c.ended = true
+	c.timer.Stop()
 	c.cancel()
 	for _, job := range c.queue {
 		s.refuseLocked(c, job.seq, "not_sent")
@@ -130,6 +155,7 @@ func (s *Session) end(c *connection, why *EndError) {
 			state = Failed
 		}
 		s.setStateLocked(state, why.Reason, Words(why.Reason, s.spec.Address, why.Detail))
+		s.scheduleRetryLocked(c, why.Reason)
 	}
 	s.logf("connection %d ended: %s", c.epoch, why.Reason)
 	s.mu.Unlock()

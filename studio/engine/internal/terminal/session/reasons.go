@@ -102,7 +102,7 @@ func dialEnd(ctx context.Context, err error, timeout string) *EndError {
 	if errors.As(err, &end) {
 		return end
 	}
-	if errors.Is(ctx.Err(), context.DeadlineExceeded) || errors.Is(err, context.DeadlineExceeded) {
+	if errors.Is(context.Cause(ctx), context.DeadlineExceeded) || errors.Is(err, context.DeadlineExceeded) {
 		return &EndError{Reason: ConnectTimeout, Detail: timeout}
 	}
 	return &EndError{Reason: ConnectFailed, Detail: shortDetail(err)}

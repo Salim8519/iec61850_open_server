@@ -15,7 +15,7 @@ export function NameDialog({ title, label, initial, save, close }: {
       save(name).then(close, (reason: Error) => { setError(reason.message); setBusy(false); });
     }}>
       <label className="terminal-field wide"><span>{label}</span>
-        <input autoFocus value={name} onChange={event => { setName(event.target.value); setError(''); }} /></label>
+        <input autoFocus data-autofocus value={name} onChange={event => { setName(event.target.value); setError(''); }} /></label>
       {error && <p className="side-error" role="alert">{error}</p>}
       <div className="popup-actions">
         <button type="button" className="ghost" disabled={busy} onClick={close}>Cancel</button>
@@ -35,7 +35,7 @@ export function ConfirmDialog({ question, yes, run, close }: {
     {error && <p className="side-error" role="alert">{error}</p>}
     <div className="popup-actions">
       <button type="button" className="ghost" disabled={busy} onClick={close}>Cancel</button>
-      <button type="button" className="danger" disabled={busy} autoFocus onClick={() => {
+      <button type="button" className="danger" disabled={busy} autoFocus data-autofocus onClick={() => {
         setBusy(true);
         run().then(close, (reason: Error) => { setError(reason.message); setBusy(false); });
       }}>{yes}</button>
