@@ -2,6 +2,7 @@ import { RefreshCw } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { terminalApi, type SerialPortInfo, type SessionFields } from '../../../api/terminal';
 import { SERIAL_COPY } from '../../../copy/terminal';
+import { ChoiceField } from './ChoiceField';
 
 type Choice = 'data_bits' | 'parity' | 'stop_bits' | 'flow' | 'dtr' | 'rts';
 
@@ -12,7 +13,6 @@ export function SerialFields({ draft, set }: { draft: SessionFields; set: (chang
   const [problem, setProblem] = useState('');
   const portId = useId();
   const listId = useId();
-  const bauds = useId();
   const load = () => {
     terminalApi.ports().then(answer => { setPorts(answer.ports); setProblem(answer.problem ?? ''); },
       (reason: Error) => setProblem(reason.message));
@@ -45,10 +45,9 @@ export function SerialFields({ draft, set }: { draft: SessionFields; set: (chang
         <option key={port.name} value={port.name}>{port.product || (port.usb ? 'USB serial' : 'Serial port')}</option>)}</datalist>
       {hint && <span className="small muted">{hint}</span>}
     </div>
-    <label className="terminal-field"><span>{SERIAL_COPY.baud}</span>
-      <input className="mono" type="number" min={50} max={4000000} list={bauds} value={draft.baud ?? 9600}
-        onChange={event => set({ baud: Math.trunc(Number(event.target.value)) || undefined })} />
-      <datalist id={bauds}>{SERIAL_COPY.bauds.map(rate => <option key={rate} value={rate} />)}</datalist></label>
+    <ChoiceField label={SERIAL_COPY.baud} value={String(draft.baud ?? 9600)} numeric placeholder={SERIAL_COPY.baudCustom}
+      choices={SERIAL_COPY.bauds.map(rate => [String(rate), String(rate)])}
+      set={rate => set({ baud: Math.trunc(Number(rate)) || undefined })} />
     {select(SERIAL_COPY.dataBits, 'data_bits', SERIAL_COPY.dataBitsChoices)}
     {select(SERIAL_COPY.parity, 'parity', SERIAL_COPY.parityChoices)}
     {select(SERIAL_COPY.stopBits, 'stop_bits', SERIAL_COPY.stopBitsChoices)}

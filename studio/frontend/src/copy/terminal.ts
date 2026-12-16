@@ -1,4 +1,5 @@
 // Words of Tools › Terminal (ADR-0154, docs/specs/proposed/terminal.md).
+import type { Adapter } from '../api/network';
 import type { Protocol } from '../api/terminal';
 
 export const PROTOCOLS: { id: Protocol; name: string; badge: string; port?: number; line: string }[] = [
@@ -99,15 +100,20 @@ export const DIALOG_COPY = {
   keyFile: 'Key file', keyFileHint: 'Full path of an OpenSSH private key on this PC, such as C:\\Users\\you\\.ssh\\id_ed25519. PuTTY .ppk files: export them with PuTTYgen first.',
   legacy: 'Allow old algorithms (weak encryption) for old devices that need them',
   telnetMode: 'Telnet start',
-  telnetModeChoices: [['active', 'Active (usual)'], ['passive', 'Passive: wait for the device']] as [string, string][],
-  keepAlive: 'Keep-alive (seconds, 0 = off)',
+  telnetModeChoices: [['active', 'Active'], ['passive', 'Passive: wait for the device']] as [string, string][],
+  keepAlive: 'Keep-alive', keepAliveCustom: 'Seconds between NOPs, 0 to 3600',
+  keepAliveChoices: [['0', 'Off'], ['30', '30 s'], ['60', '1 min'], ['120', '2 min'], ['300', '5 min']] as [string, string][],
+  custom: 'Custom…', automatic: 'Automatic', cardCustom: 'An address of this PC, such as 10.10.1.100',
+  termChoices: ['xterm-256color', 'xterm', 'vt100', 'vt220', 'ansi', 'linux'],
+  /** Known ports per protocol, the protocol's own first: terminal servers often use 2001, 4001 and 10001. */
+  portChoices: { ssh: [22, 2222], telnet: [23, 2001, 4001, 10001], tcp: [2001, 4001, 10001, 23] } as Record<string, number[]>,
   keepAliveHint: 'Sends a Telnet NOP this often so firewalls keep a quiet connection open.',
   forget: 'Forget remembered password', forgotten: 'The remembered password was removed from this PC.',
   connect: 'Connect', save: 'Save', saveConnect: 'Save and connect', cancel: 'Cancel',
   notBuilt: (name: string) => `${name} comes in a later update of ScadaBench.`,
-  enterChoices: [['cr', 'CR (usual)'], ['crlf', 'CR LF'], ['lf', 'LF']] as [string, string][],
-  telnetEnterChoices: [['cr', 'CR NUL (usual)'], ['crlf', 'CR LF'], ['lf', 'LF']] as [string, string][],
-  backspaceChoices: [['del', 'DEL (usual)'], ['bs', 'Ctrl+H']] as [string, string][],
+  enterChoices: [['cr', 'CR'], ['crlf', 'CR LF'], ['lf', 'LF']] as [string, string][],
+  telnetEnterChoices: [['cr', 'CR NUL'], ['crlf', 'CR LF'], ['lf', 'LF']] as [string, string][],
+  backspaceChoices: [['del', 'DEL'], ['bs', 'Ctrl+H']] as [string, string][],
   echoChoices: [['auto', 'Automatic'], ['on', 'On'], ['off', 'Off']] as [string, string][],
   encodingChoices: [['utf-8', 'UTF-8'], ['latin-1', 'Latin-1'], ['cp437', 'CP437 (old DOS)']] as [string, string][],
 };
@@ -146,10 +152,22 @@ export const SERIAL_COPY = {
   baud: 'Speed (baud)', dataBits: 'Data bits', parity: 'Parity', stopBits: 'Stop bits', flow: 'Flow control',
   dtr: 'DTR', rts: 'RTS',
   bauds: [300, 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600],
+  baudCustom: 'Any speed from 50 to 4000000',
   dataBitsChoices: [['8', '8'], ['7', '7'], ['6', '6'], ['5', '5']] as [string, string][],
   parityChoices: [['none', 'None'], ['odd', 'Odd'], ['even', 'Even'], ['mark', 'Mark'], ['space', 'Space']] as [string, string][],
   stopBitsChoices: [['1', '1'], ['1.5', '1.5'], ['2', '2']] as [string, string][],
-  flowChoices: [['none', 'None (usual)'], ['xonxoff', 'XON/XOFF']] as [string, string][],
-  levelChoices: [['on', 'On (usual)'], ['off', 'Off']] as [string, string][],
+  flowChoices: [['none', 'None'], ['xonxoff', 'XON/XOFF']] as [string, string][],
+  levelChoices: [['on', 'On'], ['off', 'Off']] as [string, string][],
   stopWaiting: 'Stop waiting',
 };
+
+/** The known ports of a protocol as list choices, its own port first. */
+export const portChoices = (protocol: string): [string, string][] =>
+  (DIALOG_COPY.portChoices[protocol] ?? []).map(port => [String(port), String(port)]);
+
+/** "Connect from" choices (TERM-46): Automatic, then this PC's IPv4 addresses as "Card · address".
+ *  Addresses ScadaBench keeps for simulated IEDs (skip as source) and link-local ones are left out. */
+export const cardChoices = (adapters: Adapter[]): [string, string][] => [['', DIALOG_COPY.automatic],
+  ...adapters.flatMap(adapter => adapter.addresses
+    .filter(item => !item.skip_as_source && /^\d+\.\d+\.\d+\.\d+$/.test(item.ip) && !item.ip.startsWith('169.254.'))
+    .map(item => [item.ip, `${adapter.name} · ${item.ip}`] as [string, string]))];

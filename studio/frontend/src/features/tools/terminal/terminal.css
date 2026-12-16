@@ -129,7 +129,8 @@
 .terminal-protocol.chosen { border: 2.5px solid var(--accent); background: var(--accent-soft); padding: 9px; }
 .terminal-protocol:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .terminal-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
-.terminal-field { display: grid; gap: 4px; font-weight: 600; }
+.terminal-field { display: grid; gap: 4px; font-weight: 600; align-content: start; /* a note under one field never stretches its row */
+  font-size: var(--font-size-small); color: var(--text-2); } /* as a label, also when the field is a box holding one */
 .terminal-field.wide { grid-column: 1 / -1; }
 .terminal-port-pick { display: flex; gap: 6px; align-items: center; }
 .terminal-port-pick input { flex: 1; min-width: 0; }

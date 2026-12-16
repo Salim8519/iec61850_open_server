@@ -42,6 +42,8 @@
   --accent-hover: #1d4ed8;
   --accent-soft: #eff6ff;
   --accent-line: #93b8f5;
+  --select-fill: #eaf1fc;        /* drop-down lists: picked, not typed (ADR-0155) */
+  --select-fill-hover: #dde8fa;
   --success: #15803d;
   --success-soft: #f0fdf4;
   --warning: #b45309;

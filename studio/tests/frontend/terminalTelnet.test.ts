@@ -11,22 +11,24 @@ const dialog = readFileSync(new URL('../../frontend/src/features/tools/terminal/
 test('Telnet start and keep-alive are shown for Telnet only', () => {
   assert.match(dialog, /const telnet = draft\.protocol === 'telnet';/);
   assert.match(dialog, /\{telnet && select\(DIALOG_COPY\.telnetMode, 'telnet_mode', DIALOG_COPY\.telnetModeChoices\)\}/);
-  assert.match(dialog, /\{telnet && <label className="terminal-field"><span>\{DIALOG_COPY\.keepAlive\}/);
+  assert.match(dialog, /\{telnet && <ChoiceField label=\{DIALOG_COPY\.keepAlive\}/);
 });
 
-test('the keep-alive is whole seconds, never negative', () => {
-  assert.match(dialog, /keepalive_s: Math\.max\(0, Math\.trunc\(Number\(event\.target\.value\)\) \|\| 0\)/);
-  assert.match(dialog, /min=\{0\} max=\{3600\}/, 'the engine accepts 0 to 3600');
+test('the keep-alive is whole seconds, never negative, Off by default', () => {
+  assert.match(dialog, /keepalive_s: Math\.max\(0, Math\.trunc\(Number\(seconds\)\) \|\| 0\)/);
+  assert.match(dialog, /value=\{String\(draft\.keepalive_s \?\? 0\)\}/);
+  assert.deepEqual(DIALOG_COPY.keepAliveChoices[0], ['0', 'Off']);
+  assert.ok(DIALOG_COPY.keepAliveChoices.every(([seconds]) => Number(seconds) >= 0 && Number(seconds) <= 3600), 'the engine accepts 0 to 3600');
+  assert.match(DIALOG_COPY.keepAliveCustom, /0 to 3600/);
 });
 
-test('on Telnet the usual Enter is named CR NUL, as it is sent', () => {
+test('on Telnet the default Enter is named CR NUL, as it is sent', () => {
   assert.match(dialog, /telnet \? DIALOG_COPY\.telnetEnterChoices : DIALOG_COPY\.enterChoices/);
   assert.deepEqual(DIALOG_COPY.telnetEnterChoices.map(([value]) => value), DIALOG_COPY.enterChoices.map(([value]) => value));
   assert.match(DIALOG_COPY.telnetEnterChoices[0][1], /^CR NUL/);
 });
 
-test('Active is the first, usual start and the words name what they do', () => {
+test('Active is the first, default start and the words name what they do', () => {
   assert.deepEqual(DIALOG_COPY.telnetModeChoices.map(([value]) => value), ['active', 'passive']);
-  assert.match(DIALOG_COPY.keepAlive, /0 = off/);
   assert.match(DIALOG_COPY.keepAliveHint, /NOP/);
 });

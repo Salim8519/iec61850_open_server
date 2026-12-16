@@ -11,6 +11,9 @@ What can be clicked is visible before anyone tries (Raised panels, ADR-0147):
 - Hover and the hand cursor appear only on clickable things; table rows do not light up on hover. Disabled controls are flat, dashed and
   grey with readable words, and the reason is written next to them.
 - Editable fields are white with a dark border; read-only values are wells you can select and copy.
+- Drop-down lists are raised with a light blue fill and the system arrow (ADR-0155): picked, not typed.
+  Where a value is well known it is a list opening on the default, with Custom… for any other; no
+  choice is labelled "(usual)".
 
 - Add equipment from SLD › Add (click or drag a tile); connect terminals; select to edit in the sheet.
 - Junctions are drawing-only connection points with four terminals and no

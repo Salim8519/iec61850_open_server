@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import type { Folder, Protocol, SavedSession, SessionFields } from '../../../api/terminal';
-import { DIALOG_COPY, PROTOCOLS, sessionAddress } from '../../../copy/terminal';
+import { DIALOG_COPY, portChoices, PROTOCOLS, sessionAddress } from '../../../copy/terminal';
 import { Disclosure } from '../../../ui/Disclosure';
 import { PopupDialog } from '../../../ui/PopupDialog';
+import { ChoiceField } from './ChoiceField';
 import { SerialFields } from './SerialFields';
+import { useCards } from './useCards';
 
 type Draft = SessionFields & { portText: string };
 
@@ -44,6 +46,9 @@ export function SessionDialog({ initial, editing, folders, folder, built, save, 
   const set = (changes: Partial<Draft>) => { setDraft(current => ({ ...current, ...changes })); setError(''); };
   const protocol = PROTOCOLS.find(item => item.id === draft.protocol)!;
   const ready = built.includes(draft.protocol);
+  const cards = useCards(!serial);
+  const usualPort = protocol.port ? String(protocol.port) : '';
+  const address = draft.host?.trim() ? sessionAddress({ ...draft, port: Number(draft.portText) || undefined }) : '';
   const run = (task: () => Promise<unknown>) => {
     setBusy(true);
     task().then(close, (reason: Error) => { setError(reason.message); setBusy(false); });
@@ -73,9 +78,9 @@ export function SessionDialog({ initial, editing, folders, folder, built, save, 
           <label className="terminal-field wide"><span>{DIALOG_COPY.host}</span>
             <input autoFocus data-autofocus className="mono" value={draft.host ?? ''} placeholder={DIALOG_COPY.hostHint}
               onChange={event => set({ host: event.target.value })} spellCheck={false} /></label>
-          <label className="terminal-field"><span>{DIALOG_COPY.port}</span>
-            <input className="mono" inputMode="numeric" value={draft.portText} placeholder={protocol.port ? String(protocol.port) : ''}
-              onChange={event => set({ portText: event.target.value })} /></label></>}
+          <ChoiceField key={draft.protocol} label={DIALOG_COPY.port} value={draft.portText || usualPort} numeric
+            choices={portChoices(draft.protocol)} placeholder={usualPort || DIALOG_COPY.port}
+            set={port => set({ portText: port.trim() === usualPort ? '' : port.trim() })} /></>}
         {ssh && <label className="terminal-field"><span>{DIALOG_COPY.user}</span>
           <input className="mono" value={draft.user ?? ''} autoComplete="off" spellCheck={false}
             onChange={event => set({ user: event.target.value })} /></label>}
@@ -87,7 +92,7 @@ export function SessionDialog({ initial, editing, folders, folder, built, save, 
             onChange={event => set({ key_file: event.target.value })} />
           <span className="small muted">{DIALOG_COPY.keyFileHint}</span></label>}
         <label className="terminal-field"><span>{DIALOG_COPY.name}</span>
-          <input value={draft.name ?? ''} placeholder={sessionAddress({ ...draft, port: Number(draft.portText) || undefined }) || DIALOG_COPY.namePlaceholder}
+          <input value={draft.name ?? ''} placeholder={(serial ? sessionAddress(draft) : address) || DIALOG_COPY.namePlaceholder}
             onChange={event => set({ name: event.target.value })} /></label>
         <label className="terminal-field"><span>{DIALOG_COPY.folder}</span>
           <select value={draft.folder ?? ''} onChange={event => set({ folder: event.target.value })}>
@@ -101,20 +106,18 @@ export function SessionDialog({ initial, editing, folders, folder, built, save, 
       {note && <p className="small" role="status">{note}</p>}
       <Disclosure title={DIALOG_COPY.more}>
         <div className="terminal-fields">
-          {!serial && <label className="terminal-field"><span>{DIALOG_COPY.card}</span>
-            <input className="mono" value={draft.card ?? ''} title={DIALOG_COPY.cardHint} placeholder="Automatic"
-              onChange={event => set({ card: event.target.value })} /></label>}
-          <label className="terminal-field"><span>{DIALOG_COPY.term}</span>
-            <input className="mono" value={draft.term ?? ''} placeholder="xterm-256color"
-              onChange={event => set({ term: event.target.value })} /></label>
+          {!serial && <ChoiceField label={DIALOG_COPY.card} value={draft.card ?? ''} choices={cards} title={DIALOG_COPY.cardHint}
+            placeholder={DIALOG_COPY.cardCustom} set={card => set({ card: card.trim() })} />}
+          <ChoiceField label={DIALOG_COPY.term} value={draft.term || DIALOG_COPY.termChoices[0]} placeholder={DIALOG_COPY.termChoices[0]}
+            choices={DIALOG_COPY.termChoices.map(term => [term, term])} set={term => set({ term: term.trim() || undefined })} />
           {select(DIALOG_COPY.enter, 'enter', telnet ? DIALOG_COPY.telnetEnterChoices : DIALOG_COPY.enterChoices)}
           {select(DIALOG_COPY.backspace, 'backspace', DIALOG_COPY.backspaceChoices)}
           {select(DIALOG_COPY.echo, 'echo', DIALOG_COPY.echoChoices)}
           {select(DIALOG_COPY.encoding, 'encoding', DIALOG_COPY.encodingChoices)}
           {telnet && select(DIALOG_COPY.telnetMode, 'telnet_mode', DIALOG_COPY.telnetModeChoices)}
-          {telnet && <label className="terminal-field"><span>{DIALOG_COPY.keepAlive}</span>
-            <input type="number" min={0} max={3600} value={draft.keepalive_s ?? 0} title={DIALOG_COPY.keepAliveHint}
-              onChange={event => set({ keepalive_s: Math.max(0, Math.trunc(Number(event.target.value)) || 0) })} /></label>}
+          {telnet && <ChoiceField label={DIALOG_COPY.keepAlive} value={String(draft.keepalive_s ?? 0)} numeric
+            choices={DIALOG_COPY.keepAliveChoices} title={DIALOG_COPY.keepAliveHint} placeholder={DIALOG_COPY.keepAliveCustom}
+            set={seconds => set({ keepalive_s: Math.max(0, Math.trunc(Number(seconds)) || 0) })} />}
         </div>
         <label className="terminal-check"><input type="checkbox" checked={!!draft.auto_reconnect}
           onChange={event => set({ auto_reconnect: event.target.checked })} />{DIALOG_COPY.autoReconnect}</label>

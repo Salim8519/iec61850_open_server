@@ -46,6 +46,10 @@ input, select, textarea {
 textarea { padding: 10px 12px; }
 input[type=checkbox], input[type=radio] { width: 18px; min-height: 18px; height: 18px; accent-color: var(--accent); box-shadow: none; }
 input:hover:not(:disabled), select:hover:not(:disabled), textarea:hover:not(:disabled) { border-color: var(--control-border-hover); }
+/* A drop-down is a raised control to pick from, not a box to type in (ADR-0155): light blue fill and
+   the system arrow; sizes and padding are unchanged. A disabled one stays flat, dotted and grey. */
+select { background-color: var(--select-fill); box-shadow: var(--shadow-raise); cursor: pointer; }
+select:hover:not(:disabled) { border-color: var(--accent); background-color: var(--select-fill-hover); }
 /* A locked field reads as locked, not faded: dotted outline on grey (ADR-0094). */
 input:disabled, select:disabled, textarea:disabled { border-style: dotted; background: var(--well); box-shadow: var(--shadow-well); color: var(--text-3); cursor: not-allowed; }
 input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible,

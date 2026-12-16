@@ -28,7 +28,7 @@ test('the line reads as the engine labels it', () => {
   assert.match(engine, /return fmt\.Sprintf\("%s · %d %d%s%s", l\.SerialPort, l\.Baud, l\.DataBits, parity, stop\)/);
 });
 
-test('the choices and limits are the engine’s own, the usual one first', () => {
+test('the choices and limits are the engine’s own, the default one first', () => {
   assert.deepEqual(values(SERIAL_COPY.parityChoices), goList('Parities'));
   assert.deepEqual(values(SERIAL_COPY.stopBitsChoices), goList('StopBits'));
   assert.deepEqual(values(SERIAL_COPY.flowChoices), goList('Flows'));
@@ -37,15 +37,16 @@ test('the choices and limits are the engine’s own, the usual one first', () =>
   assert.match(engine, /MinBaud\s*=\s*50\b/);
   assert.match(engine, /MaxBaud\s*=\s*4000000\b/);
   assert.match(engine, /DefaultBaud\s*=\s*9600\b/);
-  assert.match(fields, /min=\{50\} max=\{4000000\}/);
-  assert.match(fields, /value=\{draft\.baud \?\? 9600\}/);
+  assert.match(fields, /value=\{String\(draft\.baud \?\? 9600\)\}/, 'the list opens on 9600, the engine default');
+  assert.ok(SERIAL_COPY.bauds.includes(9600) && SERIAL_COPY.bauds.every(rate => rate >= 50 && rate <= 4000000));
+  assert.match(SERIAL_COPY.baudCustom, /50 to 4000000/, 'Custom… says the engine’s limits');
   assert.ok(!values(SERIAL_COPY.flowChoices).includes('rtscts'), 'hardware flow is not offered: the port library cannot set it');
 });
 
 test('serial swaps the address for the port and line', () => {
   assert.match(dialog, /const serial = draft\.protocol === 'serial';/);
   assert.match(dialog, /\{serial \? <SerialFields key="serial" draft=\{draft\} set=\{set\} \/> : <>/);
-  assert.match(dialog, /\{!serial && <label className="terminal-field"><span>\{DIALOG_COPY\.card\}/, 'no network card for a COM port');
+  assert.match(dialog, /\{!serial && <ChoiceField label=\{DIALOG_COPY\.card\}/, 'no network card for a COM port');
   assert.match(dialog, /fields\.protocol === 'serial' \? NETWORK_KEYS : SERIAL_KEYS\) delete fields\[key\]/);
   assert.match(dialog, /SERIAL_KEYS = \['serial_port', 'usb_serial', 'baud', 'data_bits', 'parity', 'stop_bits', 'flow', 'dtr', 'rts'\]/);
 });
