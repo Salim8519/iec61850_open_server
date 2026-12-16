@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 
+	"studio-engine/internal/desktop"
 	"studio-engine/internal/launcher"
 	"studio-engine/internal/netcfg"
 	"studio-engine/internal/store/autosave"
@@ -18,7 +19,8 @@ func networkHelper(args []string) int {
 }
 
 // foldJournal is "--fold-journal DATA_DIR": with the data-folder lease held (so no engine
-// runs on it), old .subsim files of the app are renamed to .scadabench (ADR-0096) and the
+// runs on it), the older folder SCADABENCH_ADOPT_DATA names is adopted when DATA_DIR has no
+// project yet (ADR-0157: development moved to the app's folder), old .subsim files of the app are renamed to .scadabench (ADR-0096) and the
 // autosave journal a Go run left behind is folded into autosave.scadabench, so the Python
 // engine opens exactly what the Go engine had saved. The launcher runs it before starting Python. Exit 0 when nothing was left or the fold succeeded, 1 otherwise (both
 // files are then kept).
@@ -33,6 +35,9 @@ func foldJournal(args []string) int {
 		return 1
 	}
 	defer lease.Release()
+	log := desktop.OpenLog(args[0])
+	defer log.Close()
+	adoptLegacy(paths{data: args[0], legacy: adoptNamed()}, log)
 	if _, err := projectfile.Migrate(args[0]); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1

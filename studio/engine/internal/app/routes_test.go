@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"studio-engine/internal/api/addressapi"
+	"studio-engine/internal/api/filesapi"
 	"studio-engine/internal/api/hostkeyapi"
 	"studio-engine/internal/api/labapi"
 	"studio-engine/internal/api/liveapi"
@@ -103,7 +104,7 @@ func TestEveryPythonRouteServed(t *testing.T) {
 	for key := range served {
 		if !want[key] && !PushOnlyRoutes[key] && !toolsapi.OwnPointRoutes[key] && !toolsapi.MasterGoOnlyRoutes[key] && !toolsapi.NetworkRoutes[key] && !toolsapi.FindRoutes[key] && !snmpapi.GoOnly(key) && !terminalapi.GoOnly(key) && !hostkeyapi.GoOnly(key) && !labapi.GoOnly(key) && !addressapi.GoOnly(key) &&
 			!platformapi.GoOnlyRoutes[key] && !projectapi.GoOnlyRoutes[key] && !runtimeapi.GoOnlyRoutes[key] &&
-			!liveapi.GoOnlyRoutes[key] &&
+			!liveapi.GoOnlyRoutes[key] && !filesapi.GoOnly(key) &&
 			key != explorer.CommandRoute {
 			extra = append(extra, key)
 		}

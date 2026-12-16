@@ -33,6 +33,11 @@ import { GooseConflicts } from '../features/network/GooseConflicts';
 import { LeftoverNotice } from '../features/network/LeftoverNotice';
 import { useWhatsNew } from '../features/whats-new/useWhatsNew';
 import { WhatsNewDialog } from '../features/whats-new/WhatsNewDialog';
+import { chooseFile } from '../ui/chooseFile';
+import { FILE_COPY } from '../copy/files';
+import { useEngineFiles } from './useEngineFiles';
+import { useFileDrop } from './useFileDrop';
+import { FileDropNote, FileWindowNote } from './FileNotes';
 
 export function App() {
   const studio = useStudio();
@@ -59,7 +64,12 @@ export function App() {
   const project = studio.project;
   const locked = project?.runtime !== 'stopped';
   // Stable callbacks keep the memoised diagram toolbar from being rebuilt on every app render.
-  const openFile = useCallback(() => fileInput.current?.click(), []);
+  const openFile = useCallback(() => chooseFile(fileInput.current), []);
+  useEngineFiles(studio.setError);
+  // A file dragged from Explorer opens like File › Open (ADR-0156); never while it could not.
+  const dropBlocked = () => !project || studio.busy ? FILE_COPY.dropBusy : locked ? FILE_COPY.dropRunning
+    : document.querySelector('dialog[open]') ? FILE_COPY.dropDialog : null;
+  const dragging = useFileDrop(file => { void studio.importFile(file); }, dropBlocked, studio.setError);
   const [fileDialog, setFileDialog] = useState<ProjectFileMode | null>(null);
   useUndoKeys(studio.history, studio.busy);
   const autoSave = useAutoSaveSwitch(project, studio.perform);
@@ -116,6 +126,8 @@ export function App() {
     {project && fileDialog && <ProjectFileDialog mode={fileDialog} project={project} close={() => setFileDialog(null)} prepare={studio.prepare}
       confirm={name => studio.replaceProject(fileDialog, name).then(done => { if (done) setCurrent('devices'); return done; })} />}
     {tour !== null && <TourOverlay go={tourGo} close={closeTour} />}
+    <FileWindowNote />
+    {dragging && <FileDropNote blocked={dropBlocked()} />}
     {activity && <EventLog close={() => setActivity(false)}
       session={project ? `${project.session_id.slice(0, 8)} · revision ${project.revision}` : undefined} />}
   </div></CommandContext.Provider>;

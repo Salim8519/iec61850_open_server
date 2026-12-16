@@ -16,6 +16,9 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[2]
 STUDIO = ROOT / "studio"
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import dev_data  # noqa: E402  (the app's data folder, ADR-0157)
+
 
 def require(path, message):
     if not path:
@@ -107,6 +110,9 @@ def main(arguments):
         print(f"ScadaBench development mode is already running: {current}", flush=True)
         print(f"Open in your browser: {target}", flush=True)
         return 0
+    # Python reads only autosave.scadabench: hand over what a Go run left in the journal first.
+    data = dev_data.data_folder()
+    dev_data.fold_for_python(data, False)
     # The GOOSE engine is Go and builds in seconds: never run one older than its source.
     subprocess.run([sys.executable, str(STUDIO / "tools/build_goose_engine.py"), "--if-stale", "--skip-tests"],
                    check=True)
@@ -122,7 +128,7 @@ def main(arguments):
                 "--logLevel", "warn"],
                cwd=STUDIO / "frontend", env=environment)
     api = start([str(python), "-m", "studio_app.launcher.entrypoint", "--dev",
-                 "--data-dir", str(STUDIO / "data"), "--native-exe", str(native),
+                 "--data-dir", str(data), "--native-exe", str(native),
                  "--frontend-url", frontend_url, *arguments],
                 cwd=ROOT, env=environment)
     try:

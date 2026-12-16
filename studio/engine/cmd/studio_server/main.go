@@ -85,6 +85,7 @@ func run(args []string) int {
 	defer lease.Release()
 	log := desktop.OpenLog(paths.data)
 	defer log.Close()
+	adoptLegacy(paths, log)
 	return serve(options, paths, log)
 }
 

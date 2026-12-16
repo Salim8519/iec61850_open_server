@@ -3,6 +3,7 @@ import { api } from '../../api/client';
 import { REIMPORT_COPY } from '../../copy/reimport';
 import { SpinIcon } from '../../ui/Spinner';
 import '../ieds/import-selection.css';
+import { labelChoose } from '../../ui/chooseFile';
 
 type Counts = { before: number; after: number; added: number; removed: number };
 type Answer = { name: string; filename: string; same_file: boolean; signals: Counts; controls: Counts; reports: Counts;
@@ -52,7 +53,7 @@ export function ReimportIedDialog({ iedId, iedName, close, perform, prepare }: {
     onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
     <h1 id="reimport-title">{REIMPORT_COPY.title(iedName)}</h1>
     <p className="muted">{REIMPORT_COPY.intro}</p>
-    <label className="button reimport-pick">
+    <label className="button reimport-pick" onClick={labelChoose}>
       <input type="file" accept=".cid,.icd,.iid,.scd,.xml" hidden disabled={busy}
         onChange={event => setFile(event.target.files?.[0] ?? null)} />
       {file ? REIMPORT_COPY.another : REIMPORT_COPY.choose}</label>

@@ -26,8 +26,10 @@ Closing the window asks for confirmation, then stops ScadaBench and every IED it
 Messages that need you appear as normal Windows dialogs; diagnostics go to data/logs.
 Packaged builds need a license:
 start the 7-day trial, enter a key, or load a license file (Settings › License shows the
-state). Installed copies keep data in %LOCALAPPDATA%\ScadaBench; a data folder
-beside ScadaBench.exe is used instead when it exists.
+state). Every copy (installed, portable, development) keeps its project, settings and logs
+in %LOCALAPPDATA%\ScadaBench\data, so each opens the project you had open last
+(ADR-0157); Settings › About shows the folder. A data folder beside ScadaBench.exe or a
+portable copy's ScadaBench-data is copied in once while that folder has no project.
 Without Edge or Chrome it opens your default browser instead; closing that tab does
 not stop simulation. Project downloads are .scadabench
 archives; Open Project restores them (an old .subsim file is refused with an explanation).

@@ -6,7 +6,8 @@ engine the released app ships (0.1.15), so development behaves like the product.
 Python runs exactly studio/tools/run_dev.py. Go first rebuilds studio_server.exe from
 studio/engine (go build is incremental, so dev never runs an older engine than its source),
 then starts Vite and the Go server with the same arguments, port, data folder, dev token and
-cookie secret as the Python backend, so an open tab stays signed in across a switch.
+cookie secret as the Python backend, so an open tab stays signed in across a switch. The data
+folder is the app's own (dev_data.py, ADR-0157), so development opens the app's last project.
 --print-command shows what would run and starts nothing.
 """
 from pathlib import Path
@@ -16,13 +17,12 @@ import sys
 
 TOOLS = Path(__file__).resolve().parent
 STUDIO = TOOLS.parent
-ENGINE = STUDIO / "engine"
-SERVER = STUDIO / "build/engine/studio_server.exe"
 ENGINES = ("python", "go")
 
 sys.path.insert(0, str(TOOLS))
-import run_dev  # noqa: E402  (shares the process helpers; run_dev itself is unchanged)
-from build_goose_engine import go_command  # noqa: E402
+import run_dev  # noqa: E402  (shares the process helpers)
+import dev_data  # noqa: E402
+from dev_data import SERVER, build_server  # noqa: E402
 
 
 def choose_engine(arguments):
@@ -44,17 +44,8 @@ def choose_engine(arguments):
     return engine, remaining
 
 
-def build_server():
-    environment = {**os.environ, "CGO_ENABLED": "0", "GOOS": "windows", "GOARCH": "amd64"}
-    SERVER.parent.mkdir(parents=True, exist_ok=True)
-    completed = subprocess.run([go_command(), "build", "-o", str(SERVER), "./cmd/studio_server"],
-                               cwd=ENGINE, env=environment)
-    if completed.returncode:
-        raise SystemExit(f"Building the Go engine failed with exit code {completed.returncode}.")
-
-
 def server_command(native, frontend_url, arguments):
-    return [str(SERVER), "--dev", "--data-dir", str(STUDIO / "data"), "--native-exe", str(native),
+    return [str(SERVER), "--dev", "--data-dir", str(dev_data.data_folder()), "--native-exe", str(native),
             "--frontend-url", frontend_url, *arguments]
 
 
@@ -92,7 +83,8 @@ def main_go(arguments, print_only):
           "reload by themselves; restart this window after Go changes.", flush=True)
     ui = run_dev.start([str(node), str(vite), "--host", "127.0.0.1", "--port", str(frontend_port),
                         "--logLevel", "warn"], cwd=STUDIO / "frontend", env=os.environ.copy())
-    api = run_dev.start(server_command(native, frontend_url, arguments), cwd=STUDIO.parent, env=os.environ.copy())
+    api = run_dev.start(server_command(native, frontend_url, arguments), cwd=STUDIO.parent,
+                        env=dev_data.engine_environment())
     try:
         return run_dev_wait(api, ui)
     except KeyboardInterrupt:
@@ -116,28 +108,13 @@ def run_dev_wait(api, ui):
         run_dev.time.sleep(0.25)
 
 
-def fold_before_python(data, print_only):
-    """A Go run that ended without its final snapshot leaves autosave.journal; fold it into
-    autosave.scadabench (studio_server --fold-journal) so Python opens exactly what Go saved."""
-    if not (data / "autosave.journal").exists():
-        return
-    if print_only:
-        print(SERVER, "--fold-journal", data)
-        return
-    build_server()
-    completed = subprocess.run([str(SERVER), "--fold-journal", str(data)])
-    if completed.returncode:
-        raise SystemExit("The Go engine's saved changes could not be handed to the Python engine; "
-                         "both files were kept. Start with --engine go, or inspect the data folder.")
-
-
 def main(arguments):
     print_only = "--print-command" in arguments
     arguments = [argument for argument in arguments if argument != "--print-command"]
     engine, remaining = choose_engine(arguments)
     if engine == "python":
-        fold_before_python(STUDIO / "data", print_only)
-        if print_only:
+        if print_only:  # run_dev.main folds the Go journal itself before Python starts
+            dev_data.fold_for_python(dev_data.data_folder(), True)
             print("python studio/tools/run_dev.py", *remaining)
             return 0
         return run_dev.main(remaining)

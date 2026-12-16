@@ -9,6 +9,7 @@ import { saveFile } from '../saveFile';
 import { canAdd, hasRealDevice, problemLines } from './addPlan';
 import { PlannedRows } from './PlannedRows';
 import { RealWarning } from './RealWarning';
+import { chooseFile } from '../../../../ui/chooseFile';
 
 const COLUMN_NAMES: Record<string, string> = { name: 'name', type: 'type', ied: 'IED', point: 'point', address: 'address', scale: 'scale' };
 
@@ -47,7 +48,7 @@ export function PasteRows({ protocol, rows, add, fail }: {
       <strong className="small">{ADD_COPY.template}</strong>
       <button type="button" className="ghost" title={ADD_COPY.templateHint} onClick={() => saveFile(addApi.templateUrl(protocol))}>
         <Download size={16} />{ADD_COPY.download}</button>
-      <button type="button" className="ghost" disabled={busy} onClick={() => file.current?.click()}><Upload size={16} />{ADD_COPY.upload}</button>
+      <button type="button" className="ghost" disabled={busy} onClick={() => chooseFile(file.current)}><Upload size={16} />{ADD_COPY.upload}</button>
       <input ref={file} type="file" hidden accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         aria-label={ADD_COPY.upload} onChange={event => { const picked = event.target.files?.[0]; if (picked) upload(picked); event.target.value = ''; }} />
     </div>

@@ -16,6 +16,7 @@ import { MASTER_POINT_FILTER, masterPointMatches } from '../pointFilters';
 import { saveFile } from '../saveFile';
 import { MasterCommandForm, startValue } from './MasterCommandForm';
 import { MasterPointRow } from './MasterPointRow';
+import { chooseFile } from '../../../../ui/chooseFile';
 
 const PAGE = 100;
 
@@ -69,7 +70,7 @@ export function MasterPointTable({ status, fail }: { status: MasterStatus; fail:
       <button onClick={() => untick(rows.map(row => row.key))} disabled={!rows.length}>{MASTER_COPY.untickAll}</button>
       <Menu label={MASTER_COPY.moreLabel} align="left" trigger={<>{GATEWAY_COPY.more}<ChevronDown size={15} aria-hidden /></>} items={[
         { label: MASTER_COPY.exportCsv, icon: <Download size={16} />, onSelect: () => saveFile(masterApi.csvUrl()) },
-        { label: MASTER_COPY.importLabels, icon: <Upload size={16} />, onSelect: () => file.current?.click() }]} />
+        { label: MASTER_COPY.importLabels, icon: <Upload size={16} />, onSelect: () => chooseFile(file.current) }]} />
       <input ref={file} type="file" accept=".csv,text/csv" hidden aria-label="CSV point names"
         onChange={event => { const picked = event.target.files?.[0]; if (picked) importNames(picked); event.target.value = ''; }} />
       <HelpTip text={MASTER_COPY.pointsHint} label="What is this list?" />

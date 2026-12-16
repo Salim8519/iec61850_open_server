@@ -1,19 +1,22 @@
 import { rememberAppWindow } from '../app/useExitConfirm';
 import { connectionHealth } from './connectionHealth';
 
-async function send(path: string, method = 'GET', body?: unknown) {
+async function request(path: string, method: string, body?: unknown): Promise<Response> {
   const form = body instanceof FormData;
-  let response: Response;
-  let text: string;
   try {
-    response = await fetch(`/api/v1${path}`, {
+    return await fetch(`/api/v1${path}`, {
       method, credentials: 'same-origin',
       headers: { 'X-Studio-Frontend': window.location.origin,
         ...(body && !form ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? (form ? body : JSON.stringify(body)) : undefined,
     });
-    text = await response.text();
   } catch (reason) { connectionHealth.failed(); throw reason; }  // the sidebar says so (change 0177)
+}
+
+async function send(path: string, method = 'GET', body?: unknown) {
+  const response = await request(path, method, body);
+  let text: string;
+  try { text = await response.text(); } catch (reason) { connectionHealth.failed(); throw reason; }
   connectionHealth.answered(response.status);
   return { response, text };
 }
@@ -40,6 +43,16 @@ function answer(response: Response, text: string): unknown {
 export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const { response, text } = await send(path, method, body);
   return answer(response, text) as T;
+}
+
+/** The answer itself when it succeeds (a file, or 204), else the same errors as api(). */
+export async function apiResponse(path: string, method = 'GET', body?: unknown): Promise<Response> {
+  const response = await request(path, method, body);
+  connectionHealth.answered(response.status);
+  if (response.ok) return response;
+  const text = await response.text().catch(() => '{}');
+  answer(response, text.trim() ? text : '{}');
+  return response;
 }
 
 /** GET as raw text, so the live feed can skip unchanged answers without parsing them. */

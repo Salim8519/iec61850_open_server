@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { projectFileName } from '../../frontend/src/state/saveProjectAs.ts';
+import { projectFileName } from '../../frontend/src/state/projectFile.ts';
 
 test('Save as suggests a Windows-safe file name from the project name (ADR-0135)', () => {
   assert.equal(projectFileName('North yard'), 'North yard.scadabench');

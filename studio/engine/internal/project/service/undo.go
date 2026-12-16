@@ -84,7 +84,7 @@ func (s *Service) NewProject(name string) error {
 	if network, ok := st.project.Get("network"); ok {
 		fresh.Set("network", network)
 	}
-	if err := s.commitUnrecorded(fresh, nil); err != nil {
+	if err := s.commitReplacement(fresh, nil); err != nil {
 		return err
 	}
 	s.history.Clear()

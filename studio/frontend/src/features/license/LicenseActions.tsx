@@ -5,6 +5,7 @@ import { LICENSE_COPY as COPY } from '../../copy/license';
 import { Disclosure } from '../../ui/Disclosure';
 import { ActivationCode } from './ActivationCode';
 import './license-gate.css';
+import { labelChoose } from '../../ui/chooseFile';
 
 type Changed = (status: LicenseStatus) => void;
 
@@ -66,7 +67,7 @@ export function ServerOptions({ status, changed }: { status: LicenseStatus; chan
       <ol className="small license-steps">{COPY.offlineSteps.map(step => <li key={step}>{step}</li>)}</ol>
       {page && <p className="small">Offline activation page: <code>{page}</code></p>}
       <div className="row">
-        <label className="button license-file"><Upload size={15} aria-hidden />{COPY.loadFile}
+        <label className="button license-file" onClick={labelChoose}><Upload size={15} aria-hidden />{COPY.loadFile}
           <input type="file" accept=".cert,.json,.txt" onChange={event => readFile(event.target.files?.[0])} /></label>
       </div>
       <label>{COPY.pasteLabel}

@@ -62,7 +62,7 @@ func (s *Service) Restore(payload []byte, persist bool) error {
 	if !persist {
 		return s.adopt(restored.Project, restored.Notice)
 	}
-	return s.commitUnrecorded(restored.Project, restored.Notice)
+	return s.commitReplacement(restored.Project, restored.Notice)
 }
 
 // adopt installs a project restored from the autosave itself (startup, persist=False):

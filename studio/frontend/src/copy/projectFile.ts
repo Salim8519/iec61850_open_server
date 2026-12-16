@@ -27,7 +27,8 @@ export const AUTOSAVE_COPY = {
   turnOff: 'Turn off auto save', turnOn: 'Turn on auto save',
   turningOff: 'Turning auto save off…', turningOn: 'Saving and turning auto save on…',
   off: 'Auto save off', unsaved: 'Not saved · Ctrl+S',
-  offTip: 'Auto save is off. Changes are kept while ScadaBench is open; File › Save project (Ctrl+S) writes them.',
+  offTip: 'Auto save is off. Changes are kept while ScadaBench is open; File › Save project (Ctrl+S) writes them. ' +
+    'Opening a file, New project and Close project are saved at once.',
   unsavedTip: 'Auto save is off and there are changes that are not saved. Press Ctrl+S or File › Save project. ' +
     'If ScadaBench closes first, the next start opens the last saved project.',
 };

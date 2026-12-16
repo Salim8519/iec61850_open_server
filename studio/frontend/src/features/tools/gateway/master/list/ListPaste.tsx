@@ -9,6 +9,7 @@ import { Spinner } from '../../../../../ui/Spinner';
 import { saveFile } from '../../saveFile';
 import { planProblems, planReady } from './listRows';
 import { ListPlanRows } from './ListPlanRows';
+import { chooseFile } from '../../../../../ui/chooseFile';
 
 const COLUMN_NAMES: Record<string, string> = { name: 'name', address: 'address', type: 'type', scale: 'scale',
   offset: 'offset', unit: 'unit', select: 'SBO', value: 'value', word_order: 'word order' };
@@ -47,9 +48,9 @@ export function ListPaste({ protocol, types, add }: {
       <span className="gateway-spacer" />
       <button type="button" className="ghost" title={ADD_LIST_COPY.templateHint} onClick={() => saveFile(masterListApi.templateUrl())}>
         <Download size={16} />{ADD_LIST_COPY.download}</button>
-      <button type="button" className="ghost" disabled={busy} onClick={() => workbook.current?.click()}>
+      <button type="button" className="ghost" disabled={busy} onClick={() => chooseFile(workbook.current)}>
         <Upload size={16} />{ADD_LIST_COPY.upload}</button>
-      <button type="button" className="ghost" disabled={busy} onClick={() => csv.current?.click()}>
+      <button type="button" className="ghost" disabled={busy} onClick={() => chooseFile(csv.current)}>
         <FileUp size={16} />{ADD_LIST_COPY.uploadCsv}</button>
       {picker(workbook, '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ADD_LIST_COPY.upload,
         picked => check(() => fileBase64(picked).then(masterListApi.uploaded)))}

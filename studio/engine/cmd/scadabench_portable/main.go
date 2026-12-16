@@ -1,8 +1,11 @@
 // Command scadabench_portable is ScadaBench-Portable-<version>.exe (ADR-0083, ADR-0063): one
 // exe that runs ScadaBench directly. It holds the exact installed ScadaBench folder, copies it
-// once to ScadaBench-data/app/<content hash> beside itself and runs that ScadaBench.exe with
-// ScadaBench-data as its data folder, so projects, logs and workers stay beside the exe and
+// once to ScadaBench-data/app/<content hash> beside itself and runs that ScadaBench.exe, so
 // the workers keep one stable path per build (Windows firewall rules name the program path).
+// The project, settings and logs are in the same data folder as every other ScadaBench,
+// %LOCALAPPDATA%\ScadaBench\data (ADR-0157), so each copy opens the last project the user
+// had open; the engine adopts the project an older portable kept in ScadaBench-data once.
+// Without LOCALAPPDATA, ScadaBench-data stays the data folder.
 package main
 
 import (
@@ -13,6 +16,7 @@ import (
 	"strings"
 
 	"studio-engine/internal/desktop"
+	"studio-engine/internal/store/datafolder"
 )
 
 func main() { os.Exit(run(os.Args[1:])) }
@@ -23,13 +27,21 @@ func run(args []string) int {
 	if err != nil {
 		return fail(err)
 	}
-	data := filepath.Join(filepath.Dir(executable), dataFolder)
-	folder, err := stage(payload, data)
+	beside := filepath.Join(filepath.Dir(executable), dataFolder)
+	folder, err := stage(payload, beside)
 	if err != nil {
 		return fail(err)
 	}
-	command := exec.Command(filepath.Join(folder, "ScadaBench.exe"), engineArguments(args, data)...)
+	data := datafolder.Default()
+	if data == "" {
+		data = beside
+	}
+	arguments := engineArguments(args, data)
+	command := exec.Command(filepath.Join(folder, "ScadaBench.exe"), arguments...)
 	command.Dir = folder
+	if len(arguments) > len(args) && data != beside { // the data folder is ours to choose
+		command.Env = append(os.Environ(), datafolder.AdoptEnv+"="+beside)
+	}
 	command.Stdin, command.Stdout, command.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if err := command.Start(); err != nil {
 		return fail(err)

@@ -82,3 +82,52 @@ func TestSaveAndTurningAutoSaveOnWrite(t *testing.T) {
 		t.Fatalf("on disk %q, want three", got)
 	}
 }
+
+// TestOpenNewAndCloseAreWrittenWithAutoSaveOff (ADR-0157): choosing another project is not an
+// edit. With auto save off it is saved at once, so the next start opens it, not the project
+// the user left; later edits wait for Save again.
+func TestOpenNewAndCloseAreWrittenWithAutoSaveOff(t *testing.T) {
+	dir := testutil.TempDir(t)
+	s := serviceIn(t, dir)
+	rename(t, s, "left behind")
+	must(t, s.Save())
+	must(t, s.SetAutoSave(false))
+	rename(t, s, "edited, not saved")
+	must(t, s.NewProject("fresh"))
+	if s.Unsaved() {
+		t.Fatal("a new project counts as unsaved")
+	}
+	rename(t, s, "fresh, edited")
+	if got := onDisk(t, s, dir); got != "fresh" {
+		t.Fatalf("next start opens %q, want the new project", got)
+	}
+}
+
+func TestOpeningAProjectIsWrittenWithAutoSaveOff(t *testing.T) {
+	other := newService(t)
+	rename(t, other, "opened")
+	payload, err := other.Export()
+	must(t, err)
+	dir := testutil.TempDir(t)
+	s := serviceIn(t, dir)
+	must(t, s.SetAutoSave(false))
+	rename(t, s, "unsaved")
+	must(t, s.Restore(payload, true))
+	if s.Unsaved() || str(s.Project(), "name") != "opened" {
+		t.Fatalf("unsaved %v, name %q", s.Unsaved(), str(s.Project(), "name"))
+	}
+	if got := onDisk(t, s, dir); got != "opened" {
+		t.Fatalf("next start opens %q, want the opened project", got)
+	}
+}
+
+// TestReplacingWithAutoSaveOnStillJournals: with auto save on nothing changes: the new
+// project is journaled and survives a crash before its snapshot.
+func TestReplacingWithAutoSaveOnStillJournals(t *testing.T) {
+	dir := testutil.TempDir(t)
+	s := serviceIn(t, dir)
+	must(t, s.NewProject("journaled"))
+	if got := onDisk(t, s, dir); got != "journaled" {
+		t.Fatalf("on disk %q", got)
+	}
+}

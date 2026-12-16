@@ -14,6 +14,10 @@ What can be clicked is visible before anyone tries (Raised panels, ADR-0147):
 - Drop-down lists are raised with a light blue fill and the system arrow (ADR-0155): picked, not typed.
   Where a value is well known it is a list opening on the default, with Custom… for any other; no
   choice is labelled "(usual)".
+- Opening and saving files use the standard Windows Open and Save windows, shown by the engine when
+  it can (ADR-0156), so a company policy that turns the browser's chooser off changes nothing; a note
+  at the top says a Windows window is waiting. A CID, ICD, SCD, IID or project file dragged onto the
+  window opens like File › Open; a drop that cannot open now says why.
 
 - Add equipment from SLD › Add (click or drag a tile); connect terminals; select to edit in the sheet.
 - Junctions are drawing-only connection points with four terminals and no

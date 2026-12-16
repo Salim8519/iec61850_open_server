@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { snmpApi, type MibModule } from '../../../../api/snmp';
 import { MIB_COPY } from '../../../../copy/snmpRead';
 import { HelpTip } from '../../../../ui/HelpTip';
+import { chooseFile } from '../../../../ui/chooseFile';
 
 /** The MIB library of this PC: built-in standard MIBs (removable) and the files the user added. */
 export function MibLibrary({ fail }: { fail: (message: string) => void }) {
@@ -31,7 +32,7 @@ export function MibLibrary({ fail }: { fail: (message: string) => void }) {
     .catch(reason => fail(reason.message));
   return <>
     <div className="panel-toolbar">
-      <button onClick={() => file.current?.click()}><Upload size={16} />{MIB_COPY.importButton}</button>
+      <button onClick={() => chooseFile(file.current)}><Upload size={16} />{MIB_COPY.importButton}</button>
       <input ref={file} type="file" multiple hidden accept=".mib,.my,.txt,.smi" aria-label={MIB_COPY.importButton}
         onChange={event => { const picked = [...(event.target.files ?? [])]; if (picked.length) add(picked); event.target.value = ''; }} />
       <button className="ghost" onClick={() => snmpApi.restoreMibs().then(answer => setModules(answer.modules))

@@ -65,6 +65,7 @@ type Service struct {
 	validatedIEDs []any
 	history       *history.History // Undo/Redo steps (mutate held; ADR-0135)
 	replaying     bool             // the commit in progress is not an Undo step (mutate held)
+	replacing     bool             // the commit in progress replaces the project: open, new, close (mutate held)
 	running       atomic.Bool      // IEDs run: changes are not steps, Undo is refused
 	recovered     atomic.Value     // id (string) of the project startup recovery opened
 	manual        atomic.Bool      // auto save is off: commits are not written (manual_save.go)

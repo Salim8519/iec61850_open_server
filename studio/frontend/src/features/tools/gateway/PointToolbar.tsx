@@ -8,6 +8,7 @@ import { HelpTip } from '../../../ui/HelpTip';
 import { Menu } from '../../../ui/Menu';
 import { SaveStatus } from '../../../ui/SaveStatus';
 import { saveFile } from './saveFile';
+import { chooseFile } from '../../../ui/chooseFile';
 
 /** The point list's buttons. Propose, Add point and Select stay in sight; the rarer file and clean-up
  *  actions sit in "More". Nothing here changes data by itself: every action is a callback of the table.
@@ -26,7 +27,7 @@ export function PointToolbar({ protocol, locked, dirty, adding, hasRows, picking
     {!locked && hasRows && <button className={picking ? 'active-toggle' : ''} aria-pressed={picking}
       title={GATEWAY_COPY.selectHint} onClick={togglePicking}><ListChecks size={16} />{GATEWAY_COPY.select}</button>}
     <Menu label={GATEWAY_COPY.moreLabel} align="left" trigger={<>{GATEWAY_COPY.more}<ChevronDown size={15} aria-hidden /></>} items={[
-      { label: GATEWAY_COPY.importCsv, icon: <Upload size={16} />, onSelect: () => file.current?.click(), disabled: locked },
+      { label: GATEWAY_COPY.importCsv, icon: <Upload size={16} />, onSelect: () => chooseFile(file.current), disabled: locked },
       { label: GATEWAY_COPY.exportCsv, icon: <Download size={16} />, onSelect: () => saveFile(gatewayApi.csvUrl(protocol)) },
       { label: GATEWAY_COPY.removeAll, icon: <Trash2 size={16} />, onSelect: removeAll, disabled: locked || !hasRows }]} />
     <input ref={file} type="file" accept=".csv,text/csv" hidden aria-label="CSV point list"

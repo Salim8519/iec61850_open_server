@@ -1,2 +1,4 @@
 /* Settings page: uses shared shell, card and ui styles; nothing extra needed yet. */
 .settings-note { max-width: 680px; }
+/* Settings › About: the data folder path (ADR-0157) breaks anywhere and can be selected to copy. */
+.settings-path { overflow-wrap: anywhere; user-select: text; }

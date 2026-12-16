@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { upload } from '../../api/client';
 import { configureSource } from './signalActions';
+import { labelChoose } from '../../ui/chooseFile';
 
 type Preview = { columns: string[]; rows: string[][]; row_count: number };
 
@@ -16,7 +17,7 @@ export function CsvPlayback({ iedId, reference, perform }: {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   return <div className="stack">
-    <label>CSV trace<input type="file" accept=".csv,text/csv" disabled={busy} onChange={async event => {
+    <label onClick={labelChoose}>CSV trace<input type="file" accept=".csv,text/csv" disabled={busy} onChange={async event => {
       const chosen = event.target.files?.[0];
       setFile(null); setPreview(null); setMessage('');
       if (!chosen) return;

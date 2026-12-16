@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { snmpApi } from '../../../../api/snmp';
 import { SNMP_COPY } from '../../../../copy/snmp';
 import { Spinner } from '../../../../ui/Spinner';
+import { chooseFile } from '../../../../ui/chooseFile';
 
 /** Makes a simulated device from an snmpwalk file or a ScadaBench CSV file; skipped lines are listed. */
 export function ImportDevice({ kind, close, done, fail }: {
@@ -28,7 +29,7 @@ export function ImportDevice({ kind, close, done, fail }: {
     {kind === 'walk' && <p className="small muted">{SNMP_COPY.importWalkHint}</p>}
     <label className="field"><span>{SNMP_COPY.importName}</span>
       <input value={name} onChange={event => setName(event.target.value)} placeholder="Bay 7 switch" /></label>
-    <button disabled={busy} onClick={() => file.current?.click()}><Upload size={16} />
+    <button disabled={busy} onClick={() => chooseFile(file.current)}><Upload size={16} />
       {kind === 'walk' ? SNMP_COPY.addMenu.walk : SNMP_COPY.addMenu.csv}</button>
     <input ref={file} type="file" hidden accept={kind === 'csv' ? '.csv,text/csv' : '.txt,.walk,.snmpwalk,text/plain'}
       aria-label={SNMP_COPY.importTitle}

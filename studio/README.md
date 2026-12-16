@@ -11,7 +11,9 @@ See [native build instructions](native/README.md) for normal and isolated builds
 Run `start-studio.cmd` from the repository root. This is the single development
 entry point: it starts current backend source and Vite in one console, opens the
 browser, applies frontend edits through HMR and restarts on Python changes. It
-uses `studio/data`; Ctrl+C stops only the frontend/backend trees it started.
+uses the app's own data folder, `%LOCALAPPDATA%\ScadaBench\data` (ADR-0157; `studio/data`
+is copied in once), so development opens the app's last project; Ctrl+C stops only the
+frontend/backend trees it started.
 
 Run `stop-studio.cmd` from the repository root to stop every ScadaBench process on this PC
 (app, engine, workers, dev launchers, Vite); `stop-studio.cmd --dry-run` only lists them. The

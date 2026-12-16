@@ -14,5 +14,18 @@ export function fileKind(name: string): FileKind {
   return lower.endsWith(OLD_PROJECT_EXTENSION) ? 'old-project' : 'scl';
 }
 
+/** A file name from the project name: characters Windows refuses become spaces (Save as…). */
+export function projectFileName(name: string): string {
+  const base = name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '');
+  return `${base || 'substation'}${PROJECT_EXTENSION}`;
+}
+
 /** The file chooser lists SCL files and .scadabench projects only; a dropped .subsim is still explained. */
 export const OPEN_FILE_ACCEPT = `.cid,.icd,.scd,.iid,${PROJECT_EXTENSION}`;
+
+/** Whether Open takes a file dropped on the window: what the chooser lists, or an old .subsim
+ *  project, which Open then explains. */
+export function opensFile(name: string): boolean {
+  const lower = name.toLowerCase();
+  return [...OPEN_FILE_ACCEPT.split(','), OLD_PROJECT_EXTENSION].some(extension => lower.endsWith(extension));
+}

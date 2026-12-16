@@ -1,0 +1,21 @@
+/* The engine's Windows file window is open; files dragged over the window (ADR-0156). */
+.file-window-note {
+  position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 60;
+  display: flex; align-items: center; gap: 10px; max-width: 640px;
+  padding: 10px 16px; border: 1px solid var(--accent-line); border-radius: var(--radius);
+  background: var(--accent-soft); color: var(--text); box-shadow: var(--shadow-pop); font-size: var(--font-size-small);
+}
+.file-window-note svg { color: var(--accent); flex: none; }
+.file-drop-note {
+  position: fixed; inset: 0; z-index: 70; pointer-events: none;  /* the drop reaches the page below */
+  display: grid; place-items: center; background: rgb(15 23 42 / 18%);
+}
+.file-drop-card {
+  display: grid; justify-items: center; gap: 8px; padding: 28px 40px; text-align: center;
+  border: 2px dashed var(--accent); border-radius: var(--radius); background: var(--surface);
+  color: var(--text); box-shadow: var(--shadow-pop);
+}
+.file-drop-card svg { color: var(--accent); }
+.file-drop-card span { color: var(--text-2); font-size: var(--font-size-small); }
+.file-drop-note.blocked .file-drop-card { border-color: var(--warning); }
+.file-drop-note.blocked .file-drop-card svg { color: var(--warning); }

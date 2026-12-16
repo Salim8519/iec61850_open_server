@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"studio-engine/internal/api"
+	"studio-engine/internal/api/filesapi"
 	"studio-engine/internal/api/projectapi"
 	"studio-engine/internal/httpapi"
 	"studio-engine/internal/pyjson"
@@ -29,6 +30,13 @@ func (e *Engine) projectRoutes() []api.Route {
 		}
 	}
 	return routes
+}
+
+// fileRoutes are the engine's own Windows Open and Save windows and the data folder
+// (ADR-0156, ADR-0157): a company policy that turns the browser's file chooser off cannot
+// stop Open, the import buttons or Save as….
+func (e *Engine) fileRoutes() []api.Route {
+	return filesapi.New(filesapi.System(), e.Projects, e.options.DataDir).Routes()
 }
 
 // getProject is GET /project: ProjectService.snapshot() of IED dicts that carried the
